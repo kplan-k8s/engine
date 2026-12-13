@@ -7,7 +7,7 @@ published as OCI modules. The template below gives such a repository the targets
 
 | Target | What it does |
 |--------|--------------|
-| `make check` | `kcl lint` and, where there are `*_test.k` files, `kcl test` of what is published |
+| `make check` | `kcl lint` and, where there are `*_test.k` files, `kcl test` of what is published; fails if the schema dependency in `kcl.mod` differs from the schema version in `kplan.yaml` |
 | `make build` | copies what is published to `build/`: `kcl.mod`, `kplan.yaml`, `*.k` and the directories at the top, except `apps/` (test instances) and directories holding a file `DO_NOT_PUBLISH` |
 | `make push` | `kcl mod push` of `build/` to `oci://$(CUSTOM_OCI)/<module name>` |
 | `make version` | raises the version in `kplan.yaml` by one tick, `0.1.0` to `0.1.1` (`V=0.2.0`: sets it) |
@@ -15,7 +15,8 @@ published as OCI modules. The template below gives such a repository the targets
 
 Copy it as `Makefile` into the repository root, next to `kcl.mod`. The module's name comes
 from `kcl.mod`, its version from `kplan.yaml`: `make version` and `make release` set the version
-of `kcl.mod` to it. The [platform](https://github.com/kplan-k8s/platform-template) repository comes
+of `kcl.mod` to it, and a schema dependency with a `tag` in `kcl.mod` to the first schema version in
+`kplan.yaml` (a handler's, or a platform's first toolchain's). The [platform](https://github.com/kplan-k8s/platform-template) repository comes
 with it, extended to render its test instances.
 
 Packages have a Makefile of their own: a library holds many packages, each versioned and
@@ -98,6 +99,7 @@ help:
 
 # Lints and tests what is published; held back directories are left out.
 check: held
+	@$(SCHEMA_CHECK)
 	$(KCL) lint .
 	@for d in $(PUBDIRS); do echo "$(KCL) lint $$d"; $(KCL) lint "$$d" || exit 1; done
 	@if ls *_test.k >/dev/null 2>&1; then echo "$(KCL) test ."; $(KCL) test .; fi
@@ -132,15 +134,28 @@ clean:
 # kplan.yaml has the version; kcl.mod, published with it, gets the same.
 SET_KCL_MOD_VERSION = sed -i.bak "s/^version *=.*/version = \"$(1)\"/" kcl.mod && rm kcl.mod.bak
 
+# kcl.mod's schema dependency (for kcl lint and editors; kplan writes its own) follows kplan.yaml:
+# the first schema version there, a handler's or a platform's first toolchain's. A dependency
+# without a tag, e.g. a path, is left alone.
+SCHEMA_SED = -e 's/^ *schema: *{ *version: *\([^ ,}]*\).*/\1/p' -e '/^ *schema: *$$/,/version:/s/^ *version: *//p'
+SYNC_KCL_MOD_SCHEMA = s=$$(sed -n $(SCHEMA_SED) kplan.yaml | head -n 1); \
+	if [ -n "$$s" ] && grep -q '^schema *= *{.*tag *=' kcl.mod; then \
+		sed -i.bak "s/^\(schema *= *{.*tag *= *\"\)[^\"]*\"/\1$$s\"/" kcl.mod && rm kcl.mod.bak; fi
+SCHEMA_CHECK = s=$$(sed -n $(SCHEMA_SED) kplan.yaml | head -n 1); \
+	m=$$(sed -n 's/^schema *= *{.*tag *= *"\([^"]*\)".*/\1/p' kcl.mod); \
+	[ -z "$$m" ] || [ "$$m" = "$$s" ] || { echo "kcl.mod names schema $$m, kplan.yaml $$s: 'make version' sets it, or edit kcl.mod"; exit 1; }
+
 version:
 	@old='$(VERSION)'; new='$(V)'; new=$${new:-$${old%.*}.$$(($${old##*.} + 1))}; \
 	sed -i.bak "s/^version:.*/version: $$new/" kplan.yaml && rm kplan.yaml.bak; \
 	$(call SET_KCL_MOD_VERSION,$$new); \
+	$(SYNC_KCL_MOD_SCHEMA); \
 	echo "New version: $$new"
 
 release:
 	@test -z "$$(git tag -l '$(VERSION)')" || { echo "tag $(VERSION) exists: raise the version with 'make version' first"; exit 1; }
 	@$(call SET_KCL_MOD_VERSION,$(VERSION))
+	@$(SYNC_KCL_MOD_SCHEMA)
 	git diff --quiet HEAD -- kplan.yaml kcl.mod || git commit -m "New version: $(VERSION)" -- kplan.yaml kcl.mod
 	git tag -a -m $(VERSION) $(VERSION)
 	git push --follow-tags

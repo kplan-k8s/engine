@@ -6,6 +6,10 @@ changelog.
 
 ## 2026-12-13
 
+- `Makefile.module`: `make version` and `make release` also set the schema dependency of `kcl.mod`
+  (if it has a tag) from `kplan.yaml`, and `make check` fails if they differ. It was a second copy
+  of the schema version that nothing kept in sync: platform 0.1.20 still linted against schema
+  0.1.17, which is not on ghcr.io.
 - Examples and documentation no longer set `metadata.category`: deprecated since the category
   moved to the package's `kplan.yaml` (2026-10-28), where it names the registry path.
 - The workflow `publish.yml` publishes a version tag to ghcr.io after the checks of `ci.yml`:
