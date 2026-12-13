@@ -1,0 +1,8 @@
+apiVersion: kplan.io/v1alpha1
+kind: KPlanPackage
+name: media
+category: media
+version: 10.10.7
+spec:
+  schema:
+    version: 0.1.17

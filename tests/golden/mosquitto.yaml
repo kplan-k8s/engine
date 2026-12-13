@@ -1,0 +1,517 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  annotations:
+    example.com/contact: facilities@example.com
+  labels:
+    app: mosquitto
+    app.kubernetes.io/instance: mosquitto
+    app.kubernetes.io/name: mosquitto
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+    example.com/owner: Facilities
+  name: mosquitto
+  namespace: apps
+---
+apiVersion: v1
+data:
+  acl: 'user sensors
+
+    topic write building/+/temperature
+
+    topic write building/+/humidity
+
+
+    user dashboard
+
+    topic read building/#
+
+
+    '
+  mosquitto.conf: 'per_listener_settings false
+
+    allow_anonymous false
+
+    password_file /mosquitto/work/passwd
+
+    persistence false
+
+    log_dest stdout
+
+    acl_file /mosquitto/work/acl
+
+    listener 1883
+
+
+    connection hub
+
+    remote_username bridge
+
+    topic # both 1
+
+    '
+kind: ConfigMap
+metadata:
+  annotations:
+    example.com/contact: facilities@example.com
+  labels:
+    app: mosquitto
+    app.kubernetes.io/instance: mosquitto
+    app.kubernetes.io/name: mosquitto
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+    example.com/owner: Facilities
+  name: mosquitto-broker-config
+  namespace: apps
+---
+apiVersion: v1
+data:
+  mosquitto.conf: 'per_listener_settings false
+
+    allow_anonymous false
+
+    password_file /mosquitto/work/passwd
+
+    persistence false
+
+    log_dest stdout
+
+    listener 1883
+
+    '
+kind: ConfigMap
+metadata:
+  annotations:
+    example.com/contact: facilities@example.com
+  labels:
+    app: mosquitto
+    app.kubernetes.io/instance: mosquitto
+    app.kubernetes.io/name: mosquitto
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+    example.com/owner: Facilities
+  name: mosquitto-hub-config
+  namespace: apps
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    example.com/contact: facilities@example.com
+  labels:
+    app: mosquitto
+    app.kubernetes.io/instance: mosquitto
+    app.kubernetes.io/name: mosquitto
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+    example.com/owner: Facilities
+  name: mosquitto
+  namespace: apps
+spec:
+  data:
+  - remoteRef:
+      key: /mosquitto/bridge
+    secretKey: bridge
+  - remoteRef:
+      key: /mosquitto/sensors
+    secretKey: sensors
+  - remoteRef:
+      key: /mosquitto/dashboard
+    secretKey: dashboard
+  refreshInterval: 15m
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: mosquitto
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    example.com/contact: facilities@example.com
+  labels:
+    app: mosquitto
+    app.kubernetes.io/component: hub
+    app.kubernetes.io/instance: mosquitto
+    app.kubernetes.io/name: mosquitto
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+    example.com/owner: Facilities
+  name: mosquitto-hub
+  namespace: apps
+spec:
+  ports:
+  - name: mqtt
+    port: 1883
+    protocol: TCP
+    targetPort: mqtt
+  selector:
+    app: mosquitto
+    app.kubernetes.io/component: hub
+    app.kubernetes.io/instance: mosquitto
+    app.kubernetes.io/name: mosquitto
+    example.com/environment: prod
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    example.com/contact: facilities@example.com
+  labels:
+    app: mosquitto
+    app.kubernetes.io/component: broker
+    app.kubernetes.io/instance: mosquitto
+    app.kubernetes.io/name: mosquitto
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+    example.com/owner: Facilities
+  name: mosquitto-broker
+  namespace: apps
+spec:
+  ports:
+  - name: mqtt
+    port: 1883
+    protocol: TCP
+    targetPort: mqtt
+  selector:
+    app: mosquitto
+    app.kubernetes.io/component: broker
+    app.kubernetes.io/instance: mosquitto
+    app.kubernetes.io/name: mosquitto
+    example.com/environment: prod
+  sessionAffinity: ClientIP
+  type: LoadBalancer
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    example.com/contact: facilities@example.com
+    kplan.io/config: accounts = dict {sensors = Account {topics = [building/+/temperature, building/+/humidity], access = "write"}, dashboard = Account {topics = [building/#], access = "read"}}, external = True
+  labels:
+    app: mosquitto
+    app.kubernetes.io/component: broker
+    app.kubernetes.io/instance: mosquitto
+    app.kubernetes.io/name: mosquitto
+    app.kubernetes.io/version: 2.0.22
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+    example.com/owner: Facilities
+  name: mosquitto-broker
+  namespace: apps
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: mosquitto
+      app.kubernetes.io/component: broker
+      app.kubernetes.io/instance: mosquitto
+      app.kubernetes.io/name: mosquitto
+      example.com/environment: prod
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        example.com/contact: facilities@example.com
+      labels:
+        app: mosquitto
+        app.kubernetes.io/component: broker
+        app.kubernetes.io/instance: mosquitto
+        app.kubernetes.io/name: mosquitto
+        app.kubernetes.io/version: 2.0.22
+        example.com/environment: prod
+        example.com/intended_stage: dev
+        example.com/managed-by: kplan
+        example.com/owner: Facilities
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchExpressions:
+              - key: app
+                operator: In
+                values:
+                - mosquitto
+              - key: app.kubernetes.io/component
+                operator: In
+                values:
+                - broker
+            topologyKey: kubernetes.io/hostname
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - /usr/sbin/mosquitto
+        - -c
+        - /mosquitto/work/mosquitto.conf
+        env:
+        - name: TZ
+          value: Europe/Zurich
+        image: eclipse-mosquitto:2.0.22
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          tcpSocket:
+            port: mqtt
+          timeoutSeconds: 2
+        name: broker
+        ports:
+        - containerPort: 1883
+          name: mqtt
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          tcpSocket:
+            port: mqtt
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: '1'
+            memory: 128Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - mountPath: /mosquitto/work
+          name: work
+          readOnly: true
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      initContainers:
+      - command:
+        - sh
+        - -c
+        - "set -e\ncd /mosquitto/work\ncp /mosquitto/config/mosquitto.conf /mosquitto/config/acl .\nprintf 'address %s:1883\\nremote_password %s\\n' \"$HUB_HOST\" \"$(cat /mosquitto/bridge/bridge)\" >> mosquitto.conf\n: > passwd\nfor account in /mosquitto/accounts/*; do\n  mosquitto_passwd -c -b one \"$(basename \"$account\")\" \"$(cat \"$account\")\"\n  cat one >> passwd\ndone\nrm -f one\nchmod 0700 mosquitto.conf acl passwd\n"
+        env:
+        - name: HUB_HOST
+          value: mosquitto-hub
+        - name: ACCOUNTS
+          value: d654062cfb979b43b2682f52a7e7ed1c26622d6c32b3fa26b3b6164ac0635997
+        - name: TZ
+          value: Europe/Zurich
+        image: eclipse-mosquitto:2.0.22
+        imagePullPolicy: IfNotPresent
+        name: init
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - mountPath: /mosquitto/config
+          name: broker-config
+          readOnly: true
+        - mountPath: /mosquitto/bridge
+          name: bridge
+          readOnly: true
+        - mountPath: /mosquitto/work
+          name: work
+        - mountPath: /mosquitto/accounts
+          name: accounts
+          readOnly: true
+      securityContext:
+        fsGroup: 1883
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 1883
+        runAsNonRoot: true
+        runAsUser: 1883
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: mosquitto
+      volumes:
+      - emptyDir:
+          sizeLimit: 10Mi
+        name: work
+      - configMap:
+          defaultMode: 420
+          name: mosquitto-broker-config
+        name: broker-config
+      - name: bridge
+        secret:
+          defaultMode: 420
+          items:
+          - key: bridge
+            path: bridge
+          secretName: mosquitto
+      - name: accounts
+        secret:
+          defaultMode: 420
+          items:
+          - key: sensors
+            path: sensors
+          - key: dashboard
+            path: dashboard
+          secretName: mosquitto
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    example.com/contact: facilities@example.com
+    kplan.io/config: accounts = dict {sensors = Account {topics = [building/+/temperature, building/+/humidity], access = "write"}, dashboard = Account {topics = [building/#], access = "read"}}, external = True
+  labels:
+    app: mosquitto
+    app.kubernetes.io/component: hub
+    app.kubernetes.io/instance: mosquitto
+    app.kubernetes.io/name: mosquitto
+    app.kubernetes.io/version: 2.0.22
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+    example.com/owner: Facilities
+  name: mosquitto-hub
+  namespace: apps
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: mosquitto
+      app.kubernetes.io/component: hub
+      app.kubernetes.io/instance: mosquitto
+      app.kubernetes.io/name: mosquitto
+      example.com/environment: prod
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        example.com/contact: facilities@example.com
+      labels:
+        app: mosquitto
+        app.kubernetes.io/component: hub
+        app.kubernetes.io/instance: mosquitto
+        app.kubernetes.io/name: mosquitto
+        app.kubernetes.io/version: 2.0.22
+        example.com/environment: prod
+        example.com/intended_stage: dev
+        example.com/managed-by: kplan
+        example.com/owner: Facilities
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - command:
+        - /usr/sbin/mosquitto
+        - -c
+        - /mosquitto/work/mosquitto.conf
+        env:
+        - name: TZ
+          value: Europe/Zurich
+        image: eclipse-mosquitto:2.0.22
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          tcpSocket:
+            port: mqtt
+          timeoutSeconds: 2
+        name: hub
+        ports:
+        - containerPort: 1883
+          name: mqtt
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          tcpSocket:
+            port: mqtt
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: '1'
+            memory: 128Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - mountPath: /mosquitto/work
+          name: work
+          readOnly: true
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      initContainers:
+      - command:
+        - sh
+        - -c
+        - 'set -e
+
+          cd /mosquitto/work
+
+          cp /mosquitto/config/mosquitto.conf .
+
+          mosquitto_passwd -c -b passwd bridge "$(cat /mosquitto/bridge/bridge)"
+
+          chmod 0700 mosquitto.conf passwd
+
+          '
+        env:
+        - name: TZ
+          value: Europe/Zurich
+        image: eclipse-mosquitto:2.0.22
+        imagePullPolicy: IfNotPresent
+        name: init
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - mountPath: /mosquitto/config
+          name: hub-config
+          readOnly: true
+        - mountPath: /mosquitto/bridge
+          name: bridge
+          readOnly: true
+        - mountPath: /mosquitto/work
+          name: work
+      securityContext:
+        fsGroup: 1883
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 1883
+        runAsNonRoot: true
+        runAsUser: 1883
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: mosquitto
+      volumes:
+      - emptyDir:
+          sizeLimit: 10Mi
+        name: work
+      - configMap:
+          defaultMode: 420
+          name: mosquitto-hub-config
+        name: hub-config
+      - name: bridge
+        secret:
+          defaultMode: 420
+          items:
+          - key: bridge
+            path: bridge
+          secretName: mosquitto

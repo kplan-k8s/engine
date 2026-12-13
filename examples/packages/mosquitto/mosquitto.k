@@ -1,0 +1,175 @@
+# Highly available MQTT broker (Eclipse Mosquitto) using the bridge pattern: several brokers
+# serve the clients, and each bridges all topics to a hub, which relays them to the others.
+# Clients connect to any broker and receive every message, whichever broker it arrived at.
+import crypto
+import regex
+import schema
+import engine
+
+# An account of a client. Its password is read from the platform's secret store, at
+# "<instance>/<user name>".
+schema Account:
+    # topics the account may use; MQTT wildcards (+, #) are allowed
+    topics: [str] = ["#"]
+    access: "read" | "write" | "readwrite" = "readwrite"
+
+# Settings a service owner may change per instance.
+schema MosquittoConfig(schema.InstanceConfig):
+    # client accounts by user name
+    accounts: {str: Account}
+    # also reachable from outside the cluster (a load balancer)
+    external: bool = False
+
+    check:
+        len(accounts) > 0, "at least one account is required"
+        all name in accounts {
+            regex.match(name, r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
+        }, "user names are lowercase letters, digits and '-'"
+        all name in ["bridge", "work"] { name not in accounts }, "the user names 'bridge' and 'work' are reserved"
+
+# Settings shared by brokers and hub. The configuration is completed by an init container.
+_common = """\
+per_listener_settings false
+allow_anonymous false
+password_file /mosquitto/work/passwd
+persistence false
+log_dest stdout
+"""
+
+# The brokers: client listener, accounts and their topics, and the bridge to the hub. The init
+# container appends the hub's address and the bridge's password to the bridge section.
+_brokerConf = _common + """\
+acl_file /mosquitto/work/acl
+listener 1883
+
+connection hub
+remote_username bridge
+topic # both 1
+"""
+
+# The hub: only the brokers connect to it, with the account "bridge".
+_hubConf = _common + """\
+listener 1883
+"""
+
+# Topic permissions of the accounts (mosquitto's acl_file format).
+_acl = lambda accounts: {str: Account} -> str {
+    "".join(["user ${name}\n" + "".join(["topic ${a.access} ${t}\n" for t in a.topics]) + "\n" for name, a in accounts])
+}
+
+# Writes the final configuration and the password file into /mosquitto/work, readable only by
+# mosquitto itself.
+_brokerInit = """\
+set -e
+cd /mosquitto/work
+cp /mosquitto/config/mosquitto.conf /mosquitto/config/acl .
+printf 'address %s:1883\\nremote_password %s\\n' "$HUB_HOST" "$(cat /mosquitto/bridge/bridge)" >> mosquitto.conf
+: > passwd
+for account in /mosquitto/accounts/*; do
+  mosquitto_passwd -c -b one "$(basename "$account")" "$(cat "$account")"
+  cat one >> passwd
+done
+rm -f one
+chmod 0700 mosquitto.conf acl passwd
+"""
+
+_hubInit = """\
+set -e
+cd /mosquitto/work
+cp /mosquitto/config/mosquitto.conf .
+mosquitto_passwd -c -b passwd bridge "$(cat /mosquitto/bridge/bridge)"
+chmod 0700 mosquitto.conf passwd
+"""
+
+# A component running mosquitto with the configuration its init container prepares.
+_mosquitto = lambda name: str, init: str, expose: str, extra: {str:} -> schema.ComponentService {
+    _c = schema.ComponentService {
+        # the image's user "mosquitto"
+        uid = 1883
+        gid = 1883
+        units = {
+            init = schema.InitUnit {
+                image = metadata.images.mosquitto
+                command = ["sh", "-c", init]
+                env = extra
+                storage = {
+                    "${name}-config" = { mountPath = "/mosquitto/config", readOnly = True }
+                    bridge = { mountPath = "/mosquitto/bridge", readOnly = True }
+                    work = { mountPath = "/mosquitto/work" }
+                } | ({ accounts = { mountPath = "/mosquitto/accounts", readOnly = True } } if name == "broker" else {})
+            }
+            "${name}" = schema.ServiceUnit {
+                image = metadata.images.mosquitto
+                command = ["/usr/sbin/mosquitto", "-c", "/mosquitto/work/mosquitto.conf"]
+                ports = { mqtt = {
+                    port = 1883, protocol = "tcp", expose = expose
+                    # a reconnecting client returns to the broker that holds its session
+                    sessionAffinity = "ClientIP" if name == "broker" else ""
+                } }
+                sizing = { memory = "small", speed = "normal" }
+                health = {
+                    readiness = { socket = "mqtt" }
+                    liveness = { socket = "mqtt" }
+                }
+                storage = { work = { mountPath = "/mosquitto/work", readOnly = True } }
+            }
+        }
+    }
+    _c
+}
+
+# Identity and requirements of the package, also for instance owners (kplan describe).
+metadata = schema.Metadata {
+    name = "mosquitto"
+    owner = "team-messaging"
+    images = {
+        mosquitto = {
+            repository = "eclipse-mosquitto"
+            tag = "2.0.22"
+            # the release notes of the Mosquitto version the image has
+            releaseNotes = "https://github.com/eclipse-mosquitto/mosquitto/releases/tag/v{version}"
+        }
+    }
+}
+
+# The application model, separate from rendering so tests can inspect it (see tests/examples_test.k).
+application = lambda config: MosquittoConfig -> schema.Application {
+    _aclText = _acl( config.accounts )
+    _brokers = _mosquitto( "broker", _brokerInit, "direct" if config.external else "no", {
+        HUB_HOST = { resolve = { code = "incluster", param = "hub" } }
+        # changes with the accounts and their topics, so that the brokers restart and use them
+        ACCOUNTS = { value = crypto.sha256( _aclText ) }
+    }) | {
+        # two brokers on different nodes; "critical" in the instance makes it three
+        criticality = "high"
+    }
+    _hub = _mosquitto( "hub", _hubInit, "no", {}) | {
+        # one hub; never two at once, or brokers would be split between them
+        rolling = False
+    }
+    _accounts = {
+        "${name}" = schema.Secret { key = name, volume = "accounts", component = ["broker"] }
+        for name, _ in config.accounts
+    }
+    _app = schema.Application {
+        metadata = metadata
+        components = {
+            broker = _brokers
+            hub = _hub
+        }
+        data = {
+            brokerConf = schema.Configuration { value = _brokerConf, key = "mosquitto.conf", volume = "broker-config", component = ["broker"] }
+            brokerAcl = schema.Configuration { value = _aclText, key = "acl", volume = "broker-config", component = ["broker"] }
+            hubConf = schema.Configuration { value = _hubConf, key = "mosquitto.conf", volume = "hub-config", component = ["hub"] }
+            # password of the brokers' connection to the hub, at "<instance>/bridge" in the store
+            bridge = schema.Secret { volume = "bridge" }
+            work = schema.Persistence { volume = schema.VolumeEmpty { maxSize = "10Mi" } }
+        } | _accounts
+    }
+    _app
+}
+
+# Entry point used by instances: render all manifests as a YAML stream.
+pkg = lambda config: MosquittoConfig, settings: schema.PlatformSettings -> any {
+    engine.render( application( config ), settings, config )
+}

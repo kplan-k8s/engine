@@ -1,0 +1,10 @@
+apiVersion: kplan.io/v1alpha1
+kind: KPlanHandler
+version: 0.0.1
+spec:
+  schema:
+    version: 0.1.17
+  # handler API the handler is built against (getAPI() in handler.k)
+  handlerAPI: 1
+  # schemas for packages, aliased in the generated crs module
+  schemas: [ServiceMonitor]

@@ -1,0 +1,533 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  annotations: {}
+  labels:
+    app: reitti
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: reitti
+  namespace: apps
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations: {}
+  labels:
+    app: reitti
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: reitti
+  namespace: apps
+spec:
+  data:
+  - remoteRef:
+      key: /reitti/dbUser
+    secretKey: dbUser
+  - remoteRef:
+      key: /reitti/dbPassword
+    secretKey: dbPassword
+  refreshInterval: 15m
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: reitti
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations: {}
+  labels:
+    app: reitti
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: reitti-tracks
+  namespace: apps
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 100Mi
+  storageClassName: fast-rwo
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations: {}
+  labels:
+    app: reitti
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: reitti-tiles
+  namespace: apps
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: fast-rwo
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations: {}
+  labels:
+    app: reitti
+    app.kubernetes.io/component: reitti
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: reitti
+  namespace: apps
+spec:
+  ports:
+  - name: http
+    port: 80
+    protocol: TCP
+    targetPort: http
+  selector:
+    app: reitti
+    app.kubernetes.io/component: reitti
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    example.com/environment: prod
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations: {}
+  labels:
+    app: reitti
+    app.kubernetes.io/component: tiles
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: reitti-tiles
+  namespace: apps
+spec:
+  ports:
+  - name: http
+    port: 80
+    protocol: TCP
+    targetPort: http
+  selector:
+    app: reitti
+    app.kubernetes.io/component: tiles
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    example.com/environment: prod
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations: {}
+  labels:
+    app: reitti
+    app.kubernetes.io/component: redis
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: reitti-redis
+  namespace: apps
+spec:
+  ports:
+  - name: redis
+    port: 6379
+    protocol: TCP
+    targetPort: redis
+  selector:
+    app: reitti
+    app.kubernetes.io/component: redis
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    example.com/environment: prod
+  type: ClusterIP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  annotations: {}
+  labels:
+    app: reitti
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: reitti
+  namespace: apps
+spec:
+  hostnames:
+  - reitti.apps.example.com
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: gw
+    namespace: gateway
+    sectionName: https
+  rules:
+  - backendRefs:
+    - group: ''
+      kind: Service
+      name: reitti
+      namespace: apps
+      port: 80
+    matches:
+    - path:
+        type: PathPrefix
+        value: /
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kplan.io/config: persistence = dict {tracks = VolumeRequest {accessMode = "ReadWriteOnce"}, tiles = VolumeRequest {accessMode = "ReadWriteOnce"}}, volumeGid = 1000
+  labels:
+    app: reitti
+    app.kubernetes.io/component: reitti
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    app.kubernetes.io/version: 5.6.1
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: reitti
+  namespace: apps
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: reitti
+      app.kubernetes.io/component: reitti
+      app.kubernetes.io/instance: reitti
+      app.kubernetes.io/name: reitti
+      example.com/environment: prod
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations: {}
+      labels:
+        app: reitti
+        app.kubernetes.io/component: reitti
+        app.kubernetes.io/instance: reitti
+        app.kubernetes.io/name: reitti
+        app.kubernetes.io/version: 5.6.1
+        example.com/environment: prod
+        example.com/intended_stage: dev
+        example.com/managed-by: kplan
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: PHOTON_BASE_URL
+          value: http://photon:80
+        - name: TILES_CACHE
+          value: http://reitti-tiles
+        - name: POSTGIS_HOST
+          value: pg.db.svc
+        - name: POSTGIS_PORT
+          value: '5432'
+        - name: POSTGIS_DB
+          value: reitti
+        - name: POSTGIS_USERNAME
+          valueFrom:
+            secretKeyRef:
+              key: dbUser
+              name: reitti
+        - name: POSTGIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: dbPassword
+              name: reitti
+        - name: REDIS_HOST
+          value: reitti-redis
+        - name: REDIS_PORT
+          value: '6379'
+        - name: TZ
+          value: Europe/Zurich
+        image: dedicatedcode/reitti:5.6.1
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /actuator/health/liveness
+            port: http
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          timeoutSeconds: 2
+        name: reitti
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /actuator/health/readiness
+            port: http
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: '2'
+            memory: 1Gi
+          requests:
+            cpu: 250m
+            memory: 1Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        startupProbe:
+          failureThreshold: 300
+          httpGet:
+            path: /actuator/health/liveness
+            port: http
+          initialDelaySeconds: 2
+          periodSeconds: 1
+          timeoutSeconds: 2
+        volumeMounts:
+        - mountPath: /data
+          name: tracks
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: reitti
+      volumes:
+      - name: tracks
+        persistentVolumeClaim:
+          claimName: reitti-tracks
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kplan.io/config: persistence = dict {tracks = VolumeRequest {accessMode = "ReadWriteOnce"}, tiles = VolumeRequest {accessMode = "ReadWriteOnce"}}, volumeGid = 1000
+  labels:
+    app: reitti
+    app.kubernetes.io/component: tiles
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    app.kubernetes.io/version: 5.6.1
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: reitti-tiles
+  namespace: apps
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: reitti
+      app.kubernetes.io/component: tiles
+      app.kubernetes.io/instance: reitti
+      app.kubernetes.io/name: reitti
+      example.com/environment: prod
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations: {}
+      labels:
+        app: reitti
+        app.kubernetes.io/component: tiles
+        app.kubernetes.io/instance: reitti
+        app.kubernetes.io/name: reitti
+        app.kubernetes.io/version: 5.6.1
+        example.com/environment: prod
+        example.com/intended_stage: dev
+        example.com/managed-by: kplan
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: TZ
+          value: Europe/Zurich
+        image: dedicatedcode/reitti-tile-cache:5.6.1
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /osm/0/0/0.png
+            port: http
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          timeoutSeconds: 2
+        name: tiles
+        ports:
+        - containerPort: 80
+          name: http
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /osm/0/0/0.png
+            port: http
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: 500m
+            memory: 256Mi
+          requests:
+            cpu: 50m
+            memory: 256Mi
+        startupProbe:
+          failureThreshold: 60
+          httpGet:
+            path: /osm/0/0/0.png
+            port: http
+          initialDelaySeconds: 2
+          periodSeconds: 1
+          timeoutSeconds: 2
+        volumeMounts:
+        - mountPath: /var/cache/nginx
+          name: tiles
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 0
+        runAsUser: 0
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: reitti
+      volumes:
+      - name: tiles
+        persistentVolumeClaim:
+          claimName: reitti-tiles
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kplan.io/config: persistence = dict {tracks = VolumeRequest {accessMode = "ReadWriteOnce"}, tiles = VolumeRequest {accessMode = "ReadWriteOnce"}}, volumeGid = 1000
+  labels:
+    app: reitti
+    app.kubernetes.io/component: redis
+    app.kubernetes.io/instance: reitti
+    app.kubernetes.io/name: reitti
+    app.kubernetes.io/version: '7.2'
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: reitti-redis
+  namespace: apps
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: reitti
+      app.kubernetes.io/component: redis
+      app.kubernetes.io/instance: reitti
+      app.kubernetes.io/name: reitti
+      example.com/environment: prod
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations: {}
+      labels:
+        app: reitti
+        app.kubernetes.io/component: redis
+        app.kubernetes.io/instance: reitti
+        app.kubernetes.io/name: reitti
+        app.kubernetes.io/version: '7.2'
+        example.com/environment: prod
+        example.com/intended_stage: dev
+        example.com/managed-by: kplan
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: TZ
+          value: Europe/Zurich
+        image: redis:7.2
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          tcpSocket:
+            port: redis
+          timeoutSeconds: 2
+        name: redis
+        ports:
+        - containerPort: 6379
+          name: redis
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          tcpSocket:
+            port: redis
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: 500m
+            memory: 128Mi
+          requests:
+            cpu: 50m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        startupProbe:
+          failureThreshold: 60
+          initialDelaySeconds: 2
+          periodSeconds: 1
+          tcpSocket:
+            port: redis
+          timeoutSeconds: 2
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: reitti

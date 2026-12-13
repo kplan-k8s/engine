@@ -1,0 +1,924 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+  labels:
+    app: shop
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop
+  namespace: apps
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+  labels:
+    app: shop
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop
+  namespace: apps
+rules:
+- apiGroups:
+  - ''
+  resources:
+  - configmaps
+  verbs:
+  - get
+  - list
+  - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+  labels:
+    app: shop
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop
+  namespace: apps
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: shop
+subjects:
+- kind: ServiceAccount
+  name: shop
+---
+apiVersion: v1
+data:
+  features: checkout,wishlist
+kind: ConfigMap
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+  labels:
+    app: shop
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop
+  namespace: apps
+---
+apiVersion: v1
+data:
+  shop.toml: log_level = "warn"
+kind: ConfigMap
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+  labels:
+    app: shop
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop-settings
+  namespace: apps
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+  labels:
+    app: shop
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop
+  namespace: apps
+spec:
+  data:
+  - remoteRef:
+      key: /shop/paymentKey
+    secretKey: paymentKey
+  - remoteRef:
+      key: /shop/dbUser
+    secretKey: dbUser
+  - remoteRef:
+      key: /shop/dbPassword
+    secretKey: dbPassword
+  refreshInterval: 15m
+  secretStoreRef:
+    kind: SecretStore
+    name: vault
+  target:
+    name: shop
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+  labels:
+    app: shop
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop
+  namespace: apps
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: fast-rwo
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+  labels:
+    app: shop
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+    release: kube-prometheus
+  name: shop-metrics
+  namespace: apps
+spec:
+  endpoints:
+  - interval: 30s
+    path: /metrics
+    port: metrics
+  selector:
+    matchLabels:
+      app: shop
+      app.kubernetes.io/component: web
+      app.kubernetes.io/instance: shop
+      app.kubernetes.io/name: shop
+      example.com/environment: prod
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+  labels:
+    app: shop
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+    release: prometheus
+  name: shop-alerts
+  namespace: apps
+spec:
+  groups:
+  - name: shop
+    rules:
+    - alert: ShopCheckoutErrors
+      expr: rate(shop_checkout_errors_total[5m]) > 0.1
+      for: 10m
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+  labels:
+    app: shop
+    app.kubernetes.io/component: web
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop-web
+  namespace: apps
+spec:
+  ports:
+  - name: http
+    port: 80
+    protocol: TCP
+    targetPort: http
+  - name: metrics
+    port: 9090
+    protocol: TCP
+    targetPort: metrics
+  selector:
+    app: shop
+    app.kubernetes.io/component: web
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+  labels:
+    app: shop
+    app.kubernetes.io/component: cache
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop-cache-redis
+  namespace: apps
+spec:
+  ports:
+  - name: redis
+    port: 6379
+    protocol: TCP
+    targetPort: redis
+  selector:
+    app: shop
+    app.kubernetes.io/component: cache
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+  type: ClusterIP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+  labels:
+    app: shop
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop-web
+  namespace: apps
+spec:
+  hostnames:
+  - shop.apps.example.com
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: gw
+    namespace: gateway
+    sectionName: https
+  rules:
+  - backendRefs:
+    - group: ''
+      kind: Service
+      name: shop-web
+      namespace: apps
+      port: 80
+    filters:
+    - type: URLRewrite
+      urlRewrite:
+        path:
+          replacePrefixMatch: /
+          type: ReplacePrefixMatch
+    - requestHeaderModifier:
+        set:
+        - name: X-Forwarded-Prefix
+          value: /api
+      type: RequestHeaderModifier
+    matches:
+    - path:
+        type: PathPrefix
+        value: /api
+    timeouts:
+      backendRequest: 30s
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+    kplan.io/config: persistence = dict {uploads = VolumeRequest {accessMode = "ReadWriteOnce", size = "50Gi"}}, logLevel = "warn"
+  labels:
+    app: shop
+    app.kubernetes.io/component: web
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    app.kubernetes.io/version: 2.3.1
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop-web
+  namespace: apps
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: shop
+      app.kubernetes.io/component: web
+      app.kubernetes.io/instance: shop
+      app.kubernetes.io/name: shop
+      example.com/environment: prod
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        example.com/contact: info@shop.example.com
+      labels:
+        app: shop
+        app.kubernetes.io/component: web
+        app.kubernetes.io/instance: shop
+        app.kubernetes.io/name: shop
+        app.kubernetes.io/version: 2.3.1
+        example.com/environment: prod
+        example.com/intended_stage: prod
+        example.com/managed-by: kplan
+        example.com/owner: Shop Team
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchExpressions:
+              - key: app
+                operator: In
+                values:
+                - shop
+              - key: app.kubernetes.io/component
+                operator: In
+                values:
+                - web
+            topologyKey: kubernetes.io/hostname
+      automountServiceAccountToken: true
+      containers:
+      - env:
+        - name: PUBLIC_URL
+          value: https://shop.apps.example.com
+        - name: FEATURES
+          valueFrom:
+            configMapKeyRef:
+              key: features
+              name: shop
+        - name: DB_HOST
+          value: pg.db.svc
+        - name: DB_PORT
+          value: '5432'
+        - name: DB_NAME
+          value: shop
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              key: dbUser
+              name: shop
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: dbPassword
+              name: shop
+        - name: REDIS_URL
+          value: redis://shop-cache-redis:6379
+        - name: PAYMENT_API_KEY
+          valueFrom:
+            secretKeyRef:
+              key: paymentKey
+              name: shop
+        - name: TZ
+          value: Europe/Zurich
+        image: registry.example.com/shop/api:2.3.1
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          tcpSocket:
+            port: http
+          timeoutSeconds: 2
+        name: web
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+        - containerPort: 9090
+          name: metrics
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /ready
+            port: http
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: '1'
+            memory: 256Mi
+          requests:
+            cpu: 100m
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        startupProbe:
+          failureThreshold: 120
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 2
+          periodSeconds: 1
+          timeoutSeconds: 2
+        volumeMounts:
+        - mountPath: /var/lib/shop/uploads
+          name: uploads
+        - mountPath: /etc/shop
+          name: settings
+          readOnly: true
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      imagePullSecrets:
+      - name: registry-pull
+      initContainers:
+      - args:
+        - migrate
+        env:
+        - name: DB_HOST
+          value: pg.db.svc
+        - name: DB_PORT
+          value: '5432'
+        - name: DB_NAME
+          value: shop
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              key: dbUser
+              name: shop
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: dbPassword
+              name: shop
+        - name: REDIS_URL
+          value: redis://shop-cache-redis:6379
+        - name: PAYMENT_API_KEY
+          valueFrom:
+            secretKeyRef:
+              key: paymentKey
+              name: shop
+        - name: TZ
+          value: Europe/Zurich
+        image: registry.example.com/shop/api:2.3.1
+        imagePullPolicy: IfNotPresent
+        name: migrate
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: shop
+      volumes:
+      - name: uploads
+        persistentVolumeClaim:
+          claimName: shop
+      - configMap:
+          defaultMode: 420
+          name: shop-settings
+        name: settings
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+    kplan.io/config: persistence = dict {uploads = VolumeRequest {accessMode = "ReadWriteOnce", size = "50Gi"}}, logLevel = "warn"
+  labels:
+    app: shop
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    app.kubernetes.io/version: 2.3.1
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop-worker
+  namespace: apps
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: shop
+      app.kubernetes.io/component: worker
+      app.kubernetes.io/instance: shop
+      app.kubernetes.io/name: shop
+      example.com/environment: prod
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        example.com/contact: info@shop.example.com
+      labels:
+        app: shop
+        app.kubernetes.io/component: worker
+        app.kubernetes.io/instance: shop
+        app.kubernetes.io/name: shop
+        app.kubernetes.io/version: 2.3.1
+        example.com/environment: prod
+        example.com/intended_stage: prod
+        example.com/managed-by: kplan
+        example.com/owner: Shop Team
+    spec:
+      automountServiceAccountToken: true
+      containers:
+      - env:
+        - name: DB_HOST
+          value: pg.db.svc
+        - name: DB_PORT
+          value: '5432'
+        - name: DB_NAME
+          value: shop
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              key: dbUser
+              name: shop
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: dbPassword
+              name: shop
+        - name: REDIS_URL
+          value: redis://shop-cache-redis:6379
+        - name: PAYMENT_API_KEY
+          valueFrom:
+            secretKeyRef:
+              key: paymentKey
+              name: shop
+        - name: TZ
+          value: Europe/Zurich
+        image: registry.example.com/shop/worker:2.3.1
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          exec:
+            command:
+            - /bin/worker
+            - --health
+          failureThreshold: 3
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          timeoutSeconds: 2
+        name: worker
+        resources:
+          limits:
+            cpu: 500m
+            memory: 128Mi
+          requests:
+            cpu: 50m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      imagePullSecrets:
+      - name: registry-pull
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: shop
+      volumes:
+      - configMap:
+          defaultMode: 420
+          name: shop-settings
+        name: settings
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+    kplan.io/config: persistence = dict {uploads = VolumeRequest {accessMode = "ReadWriteOnce", size = "50Gi"}}, logLevel = "warn"
+  labels:
+    app: shop
+    app.kubernetes.io/component: cache
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    app.kubernetes.io/version: '7.2'
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop-cache
+  namespace: apps
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: shop
+      app.kubernetes.io/component: cache
+      app.kubernetes.io/instance: shop
+      app.kubernetes.io/name: shop
+      example.com/environment: prod
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        example.com/contact: info@shop.example.com
+      labels:
+        app: shop
+        app.kubernetes.io/component: cache
+        app.kubernetes.io/instance: shop
+        app.kubernetes.io/name: shop
+        app.kubernetes.io/version: '7.2'
+        example.com/environment: prod
+        example.com/intended_stage: prod
+        example.com/managed-by: kplan
+        example.com/owner: Shop Team
+    spec:
+      automountServiceAccountToken: true
+      containers:
+      - env:
+        - name: TZ
+          value: Europe/Zurich
+        image: redis:7.2
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          tcpSocket:
+            port: redis
+          timeoutSeconds: 2
+        name: redis
+        ports:
+        - containerPort: 6379
+          name: redis
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          tcpSocket:
+            port: redis
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: 500m
+            memory: 128Mi
+          requests:
+            cpu: 50m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        startupProbe:
+          failureThreshold: 60
+          initialDelaySeconds: 2
+          periodSeconds: 1
+          tcpSocket:
+            port: redis
+          timeoutSeconds: 2
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 999
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: shop
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  annotations:
+    example.com/contact: info@shop.example.com
+    kplan.io/config: persistence = dict {uploads = VolumeRequest {accessMode = "ReadWriteOnce", size = "50Gi"}}, logLevel = "warn"
+  labels:
+    app: shop
+    app.kubernetes.io/component: cleanup
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    app.kubernetes.io/version: 2.3.1
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop-cleanup
+  namespace: apps
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    metadata:
+      annotations:
+        example.com/contact: info@shop.example.com
+      labels:
+        app: shop
+        app.kubernetes.io/component: cleanup
+        app.kubernetes.io/instance: shop
+        app.kubernetes.io/name: shop
+        app.kubernetes.io/version: 2.3.1
+        example.com/environment: prod
+        example.com/intended_stage: prod
+        example.com/managed-by: kplan
+        example.com/owner: Shop Team
+      name: Shop Run
+    spec:
+      template:
+        metadata:
+          annotations:
+            example.com/contact: info@shop.example.com
+          labels:
+            app: shop
+            app.kubernetes.io/component: cleanup
+            app.kubernetes.io/instance: shop
+            app.kubernetes.io/name: shop
+            app.kubernetes.io/version: 2.3.1
+            example.com/environment: prod
+            example.com/intended_stage: prod
+            example.com/jobs: shop
+            example.com/managed-by: kplan
+            example.com/owner: Shop Team
+        spec:
+          automountServiceAccountToken: true
+          containers:
+          - args:
+            - cleanup
+            - --older-than=30d
+            env:
+            - name: DB_HOST
+              value: pg.db.svc
+            - name: DB_PORT
+              value: '5432'
+            - name: DB_NAME
+              value: shop
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  key: dbUser
+                  name: shop
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: dbPassword
+                  name: shop
+            - name: TZ
+              value: Europe/Zurich
+            image: registry.example.com/shop/worker:2.3.1
+            imagePullPolicy: IfNotPresent
+            name: cleanup
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                - ALL
+          dnsPolicy: ClusterFirst
+          enableServiceLinks: false
+          imagePullSecrets:
+          - name: registry-pull
+          restartPolicy: OnFailure
+          securityContext:
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+            runAsGroup: 1000
+            runAsNonRoot: true
+            runAsUser: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          serviceAccountName: shop
+          volumes:
+          - configMap:
+              defaultMode: 420
+              name: shop-settings
+            name: settings
+  schedule: 30 2 * * *
+  successfulJobsHistoryLimit: 3
+  suspend: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    example.com/contact: info@shop.example.com
+    kplan.io/config: persistence = dict {uploads = VolumeRequest {accessMode = "ReadWriteOnce", size = "50Gi"}}, logLevel = "warn"
+  labels:
+    app: shop
+    app.kubernetes.io/component: migrate
+    app.kubernetes.io/instance: shop
+    app.kubernetes.io/name: shop
+    app.kubernetes.io/version: 2.3.1
+    example.com/environment: prod
+    example.com/intended_stage: prod
+    example.com/managed-by: kplan
+    example.com/owner: Shop Team
+  name: shop-migrate
+  namespace: apps
+spec:
+  activeDeadlineSeconds: 600
+  backoffLimit: 2
+  template:
+    metadata:
+      annotations:
+        example.com/contact: info@shop.example.com
+      labels:
+        app: shop
+        app.kubernetes.io/component: migrate
+        app.kubernetes.io/instance: shop
+        app.kubernetes.io/name: shop
+        app.kubernetes.io/version: 2.3.1
+        example.com/environment: prod
+        example.com/intended_stage: prod
+        example.com/managed-by: kplan
+        example.com/owner: Shop Team
+    spec:
+      automountServiceAccountToken: true
+      containers:
+      - args:
+        - migrate
+        env:
+        - name: TZ
+          value: Europe/Zurich
+        image: registry.example.com/shop/worker:2.3.1
+        imagePullPolicy: IfNotPresent
+        name: migrate
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      imagePullSecrets:
+      - name: registry-pull
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: shop
+      volumes:
+      - configMap:
+          defaultMode: 420
+          name: shop-settings
+        name: settings

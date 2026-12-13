@@ -1,0 +1,8 @@
+apiVersion: kplan.io/v1alpha1
+kind: KPlanPackage
+name: shop
+category: commerce
+version: 2.3.1
+spec:
+  schema:
+    version: 0.1.17

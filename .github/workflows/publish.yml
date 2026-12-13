@@ -1,0 +1,59 @@
+name: publish
+
+# A version tag (make release: the version of engine/kplan.yaml and engine/kcl.mod, e.g. 0.1.25)
+# publishes the engine as ghcr.io/<owner>/engine:<version>, after the checks of ci.yml.
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  # schema repository; checked out at the version pinned in engine/kplan.yaml
+  SCHEMA_REPOSITORY: ${{ github.repository_owner }}/schema
+  KCL_VERSION: v0.13.1
+  KUBECONFORM_VERSION: v0.7.0
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag is the version of engine/kplan.yaml and engine/kcl.mod
+        id: schema
+        run: |
+          v=$(sed -n 's/^version: *//p' engine/kplan.yaml)
+          m=$(sed -n 's/^version *= *"\(.*\)"/\1/p' engine/kcl.mod)
+          [ "$v" = "$GITHUB_REF_NAME" ] && [ "$m" = "$GITHUB_REF_NAME" ] ||
+            { echo "tag $GITHUB_REF_NAME: engine/kplan.yaml has $v, engine/kcl.mod $m"; exit 1; }
+          echo "version=$(sed -n '/^  schema:/,/version:/s/^ *version: *//p' engine/kplan.yaml)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SCHEMA_REPOSITORY }}
+          ref: ${{ steps.schema.outputs.version }}
+          path: schema
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install KCL, kubeconform and PyYAML
+        run: |
+          curl -fsSL "https://github.com/kcl-lang/cli/releases/download/${KCL_VERSION}/kcl-${KCL_VERSION}-linux-amd64.tar.gz" | sudo tar -xz -C /usr/local/bin kcl
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | sudo tar -xz -C /usr/local/bin kubeconform
+          pip install pyyaml
+          kcl version
+
+      - name: Check and build
+        run: make check validate build
+
+      - name: Push
+        env:
+          PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$PASSWORD" | kcl registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          make push CUSTOM_OCI="ghcr.io/${GITHUB_REPOSITORY_OWNER}"

@@ -1,0 +1,11 @@
+apiVersion: kplan.io/v1alpha1
+kind: KPlanEngine
+version: 0.1.25
+spec:
+  schema:
+    version: 0.1.18
+  # handler API versions the engine supports (HANDLER_API_VERSIONS in api.k)
+  handlerAPIs: [1]
+  dependencies:
+    k8s:
+      version: 1.35

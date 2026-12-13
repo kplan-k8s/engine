@@ -1,0 +1,12 @@
+# build output of `make build` in engine/ and schema/
+build/
+# runner files left behind by `kcl test` after compile errors
+_kcl_test_*.k
+# separate repository: checked out here, or a symlink to ../schema (kplan wrapper)
+/schema
+# archived pre-merge repositories
+/.archive/
+.claude/
+.*.swp
+# written by kcl test, depends on the machine
+tests/kcl.mod.lock

@@ -1,0 +1,201 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  annotations: {}
+  labels:
+    app: media
+    app.kubernetes.io/instance: media
+    app.kubernetes.io/name: media
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: media
+  namespace: apps
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations: {}
+  labels:
+    app: media
+    app.kubernetes.io/instance: media
+    app.kubernetes.io/name: media
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: media
+  namespace: apps
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: standard
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations: {}
+  labels:
+    app: media
+    app.kubernetes.io/instance: media
+    app.kubernetes.io/name: media
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: media
+  namespace: apps
+spec:
+  ports:
+  - name: http
+    port: 80
+    protocol: TCP
+    targetPort: http
+  selector:
+    app: media
+    app.kubernetes.io/instance: media
+    app.kubernetes.io/name: media
+    example.com/environment: prod
+  type: ClusterIP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  annotations: {}
+  labels:
+    app: media
+    app.kubernetes.io/instance: media
+    app.kubernetes.io/name: media
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: media
+  namespace: apps
+spec:
+  hostnames:
+  - media.apps.example.com
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: gw
+    namespace: gateway
+    sectionName: https
+  rules:
+  - backendRefs:
+    - group: ''
+      kind: Service
+      name: media
+      namespace: apps
+      port: 80
+    matches:
+    - path:
+        type: PathPrefix
+        value: /
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kplan.io/config: persistence = dict {config = VolumeRequest {accessMode = "ReadWriteOnce"}, music = VolumeSet {volumes = dict {jazz = VolumeRemote {type = "nfs", server = "nas.example.com", path = "/export/music/jazz", accessMode = "ReadWriteMany"}, classic = VolumeExisting {accessMode = "ReadWriteOnce", claim = "media-classic"}}}}
+  labels:
+    app: media
+    app.kubernetes.io/instance: media
+    app.kubernetes.io/name: media
+    app.kubernetes.io/version: 10.10.7
+    example.com/environment: prod
+    example.com/intended_stage: dev
+    example.com/managed-by: kplan
+  name: media
+  namespace: apps
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: media
+      app.kubernetes.io/instance: media
+      app.kubernetes.io/name: media
+      example.com/environment: prod
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations: {}
+      labels:
+        app: media
+        app.kubernetes.io/instance: media
+        app.kubernetes.io/name: media
+        app.kubernetes.io/version: 10.10.7
+        example.com/environment: prod
+        example.com/intended_stage: dev
+        example.com/managed-by: kplan
+    spec:
+      automountServiceAccountToken: false
+      containers:
+      - env:
+        - name: TZ
+          value: Europe/Zurich
+        image: jellyfin/jellyfin:10.10.7
+        imagePullPolicy: IfNotPresent
+        name: media
+        ports:
+        - containerPort: 8096
+          name: http
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          timeoutSeconds: 2
+        resources:
+          limits:
+            cpu: '2'
+            memory: 1Gi
+          requests:
+            cpu: 250m
+            memory: 1Gi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - mountPath: /config
+          name: config
+        - mountPath: /cache
+          name: cache
+        - mountPath: /media/music/jazz
+          name: music-jazz
+          readOnly: true
+        - mountPath: /media/music/classic
+          name: music-classic
+          readOnly: true
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: media
+      volumes:
+      - emptyDir:
+          sizeLimit: 5Gi
+        name: cache
+      - name: config
+        persistentVolumeClaim:
+          claimName: media
+      - name: music-jazz
+        nfs:
+          path: /export/music/jazz
+          server: nas.example.com
+      - name: music-classic
+        persistentVolumeClaim:
+          claimName: media-classic

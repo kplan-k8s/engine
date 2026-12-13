@@ -1,0 +1,8 @@
+apiVersion: kplan.io/v1alpha1
+kind: KPlanPackage
+name: mosquitto
+category: messaging
+version: 2.0.22
+spec:
+  schema:
+    version: 0.1.17

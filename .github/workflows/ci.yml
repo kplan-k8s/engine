@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  # schema repository; checked out at the version pinned in engine/kplan.yaml
+  SCHEMA_REPOSITORY: ${{ github.repository_owner }}/schema
+  KCL_VERSION: v0.13.1
+  KUBECONFORM_VERSION: v0.7.0
+  # explicit module cache location, so it can be cached between runs
+  KCL_PKG_PATH: /home/runner/.kcl-modules
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pinned schema version
+        id: schema
+        run: |
+          echo "version=$(sed -n '/^  schema:/,/version:/s/^ *version: *//p' engine/kplan.yaml)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SCHEMA_REPOSITORY }}
+          ref: ${{ steps.schema.outputs.version }}
+          path: schema
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install KCL
+        run: |
+          curl -fsSL "https://github.com/kcl-lang/cli/releases/download/${KCL_VERSION}/kcl-${KCL_VERSION}-linux-amd64.tar.gz" | sudo tar -xz -C /usr/local/bin kcl
+          kcl version
+
+      - name: Install kubeconform and PyYAML
+        run: |
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | sudo tar -xz -C /usr/local/bin kubeconform
+          pip install pyyaml
+
+      - name: Cache KCL modules
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.kcl-modules
+          key: kcl-modules-${{ hashFiles('**/kcl.mod.lock') }}
+
+      - name: Tests, golden files, lint, docs
+        run: make check
+
+      - name: Validate manifests against Kubernetes schemas
+        run: make validate
