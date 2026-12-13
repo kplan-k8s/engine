@@ -22,7 +22,11 @@ with it, extended to render its test instances.
 Packages have a Makefile of their own: a library holds many packages, each versioned and
 published on its own, see the [package library template](https://github.com/kplan-k8s/package-template).
 
-Path dependencies in `kcl.mod` may stay; kplan writes the `kcl.mod` it renders with.
+kplan writes the `kcl.mod` it renders with, so the dependencies in the repository's `kcl.mod` are
+only for `make check` and editors. Name released versions there, e.g. `schema = { oci =
+"oci://ghcr.io/kplan-k8s/schema", tag = "0.1.18" }` and the engine likewise: the module is then
+checked against what platforms run, the same locally and in CI. `make version` keeps the schema's
+tag at the version in `kplan.yaml`; the engine's is your choice.
 
 ## Settings
 

@@ -6,6 +6,9 @@ changelog.
 
 ## 2026-12-13
 
+- The module Makefile guide recommends released schema and engine versions in a module's `kcl.mod`
+  instead of paths to checkouts: `make check` then tests against what platforms run, in any
+  directory layout and in CI without checkouts.
 - `Makefile.module`: `make version` and `make release` also set the schema dependency of `kcl.mod`
   (if it has a tag) from `kplan.yaml`, and `make check` fails if they differ. It was a second copy
   of the schema version that nothing kept in sync: platform 0.1.20 still linted against schema
