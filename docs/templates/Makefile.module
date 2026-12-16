@@ -1,4 +1,4 @@
-# Makefile for a custom KPlan module repository: a platform, handler or engine.
+# Makefile for a custom KPlan module repository: a handler or engine.
 # SPDX-License-Identifier: MIT-0 (copy and change it freely, no notice needed)
 # From the KPlan engine's docs/templates/Makefile.module (see docs/guides/module-makefile.md).
 # Targets of the kplan wrapper: check, build, push.

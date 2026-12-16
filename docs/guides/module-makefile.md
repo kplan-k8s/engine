@@ -1,6 +1,6 @@
 # Makefile for module repositories
 
-Custom modules (platforms, handlers, engines) live in their owners' repositories and are
+Custom modules (handlers, engines) live in their owners' repositories and are
 published as OCI modules. The template below gives such a repository the targets the
 [kplan wrapper](https://github.com/kplan-k8s/kplan) expects of every sub-repository, so
 `make check`, `make build` and `make push` in the wrapper cover it too:
@@ -16,11 +16,12 @@ published as OCI modules. The template below gives such a repository the targets
 Copy it as `Makefile` into the repository root, next to `kcl.mod`. The module's name comes
 from `kcl.mod`, its version from `kplan.yaml`: `make version` and `make release` set the version
 of `kcl.mod` to it, and a schema dependency with a `tag` in `kcl.mod` to the first schema version in
-`kplan.yaml` (a handler's, or a platform's first toolchain's). The [platform](https://github.com/kplan-k8s/platform-template) repository comes
-with it, extended to render its test instances.
+`kplan.yaml`.
 
-Packages have a Makefile of their own: a library holds many packages, each versioned and
-published on its own, see the [package library template](https://github.com/kplan-k8s/package-template).
+Packages and platforms have Makefiles of their own: a library holds many packages, and a platform
+repository may hold several platforms built from layered directories, each versioned and
+published on its own; see the [package library template](https://github.com/kplan-k8s/package-template)
+and the [platform template](https://github.com/kplan-k8s/platform-template).
 
 kplan writes the `kcl.mod` it renders with, so the dependencies in the repository's `kcl.mod` are
 only for `make check` and editors. Name released versions there, e.g. `schema = { oci =
@@ -64,7 +65,7 @@ Remove the file to publish the directory again.
 
 <!-- snippet: docs/templates/Makefile.module -->
 ```make
-# Makefile for a custom KPlan module repository: a platform, handler or engine.
+# Makefile for a custom KPlan module repository: a handler or engine.
 # SPDX-License-Identifier: MIT-0 (copy and change it freely, no notice needed)
 # From the KPlan engine's docs/templates/Makefile.module (see docs/guides/module-makefile.md).
 # Targets of the kplan wrapper: check, build, push.
