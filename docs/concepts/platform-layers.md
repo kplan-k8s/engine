@@ -95,8 +95,8 @@ platforms/                      a repository (or a directory of one)
 The build writes the platform into one directory:
 
 - **What is merged:** every `*.k` file and every subdirectory that contains no `kplan.yaml` at
-  any depth, i.e. shared code, not other platforms or bases. `apps/` (test instances) and the
-  build directory are left out, as `make build` does today.
+  any depth, i.e. shared code, not other platforms or bases. Hidden directories, `apps/` (test
+  instances), `build/`, `docs/` and directories with a file `DO_NOT_PUBLISH` are left out.
 - **Order:** from the top layer down to the platform's directory. A file with the same relative
   path in a lower layer replaces the upper one, also inside subdirectories.
 - **`kcl.mod`:** written by the build, with the name `platform` and the platform's version. The
