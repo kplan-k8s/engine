@@ -1,5 +1,5 @@
 import packages.example as pkg
-import platform.prod
+import platform
 import schema
 
 _config = pkg.ConfigReitti {
@@ -10,4 +10,4 @@ _config = pkg.ConfigReitti {
     }
 }
 
-pkg.pkg( _config, prod.settings )
+pkg.pkg( _config, platform.settings )

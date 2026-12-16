@@ -19,7 +19,6 @@ one, apply the rendered manifests yourself.
   the application you are wishing to deploy.
 - From your platform operator:
   - the platform's registry URL and version
-  - the name of its settings (here `prod`)
   - instructions how secrets are maintained.
 
 To try KPlan without a platform operator, use the [reference
@@ -51,7 +50,7 @@ a `kplan.yaml` at the top of your repository, shared by all applications:
 apiVersion: kplan.io/v1alpha1
 kind: KPlan
 spec:
-  platform: { type: oci, url: ghcr.io/kplan-k8s/platform, version: 0.1.18 }
+  platform: { type: oci, url: ghcr.io/kplan-k8s/platforms/reference, version: 0.2.0 }
 ```
 
 Each application has a directory of its own, with a `kplan.yaml` naming its package, here
@@ -87,9 +86,9 @@ configuration. Because CyberChef doesn't require any, it is very simple. You cre
 
 ```kcl
 import packages.cyberchef as pkg
-import platform.prod
+import platform
 
-pkg.pkg( prod.settings )
+pkg.pkg( platform.settings )
 ```
 
 A repository may contain any number of applications, a directory each. You can freely design the directory structure to manage them, e.g. a directory per team with a
@@ -154,8 +153,7 @@ from the platform.
 - [kplan](https://github.com/kplan-k8s/cli#install) on your machine.
 - A git repository for your instances, deployed by your GitOps tool (e.g. Argo CD with
   its [KPlan plugin](https://github.com/kplan-k8s/argocd-cmp)). Your platform operator sets that up.
-- From the platform operator: the platform's registry URL and version, the name of its settings
-  (here `prod`), and how you write secrets into its secret store. To try KPlan without one, use
+- From the platform operator: the platform's registry URL and version, and how you write secrets into its secret store. To try KPlan without one, use
   the [reference platform](https://github.com/kplan-k8s/platform-template) as below: it renders, but its
   values (`example.com`) fit no real cluster.
 - From the package author: the package's registry URL and version.
@@ -189,7 +187,7 @@ its own version.
 <!-- snippet: examples/apps/mosquitto/main.k -->
 ```kcl
 import packages.mosquitto as pkg
-import platform.prod
+import platform
 
 pkg.pkg( pkg.MosquittoConfig {
     accounts = {
@@ -198,7 +196,7 @@ pkg.pkg( pkg.MosquittoConfig {
     }
     external = True
     metadata = { owner = "Facilities", contact = "facilities@example.com" }
-}, prod.settings )
+}, platform.settings )
 ```
 
 Each account has:

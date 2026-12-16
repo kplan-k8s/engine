@@ -38,11 +38,11 @@ and an instance of it chooses the platform and a greeting:
 <!-- snippet: examples/apps/hello/main.k -->
 ```kcl
 import packages.hello as pkg
-import platform.prod
+import platform
 
 pkg.pkg( pkg.HelloConfig {
     greeting = "Grüezi"
-}, prod.settings )
+}, platform.settings )
 ```
 
 Render it:
@@ -96,7 +96,7 @@ Where did everything come from?
 | Output | Source |
 |--------|--------|
 | `name: hello`, labels `app*` | `metadata.name` of the package |
-| `namespace: apps`, `example.com/*` labels, `TZ` | platform settings (`examples/platform/prod.k`) |
+| `namespace: apps`, `example.com/*` labels, `TZ` | platform settings (`examples/platform/settings.k`) |
 | `replicas: 1` | `criticality = "normal"` (default) |
 | probe timing | platform `probes` settings; the package only says *what* to probe, the instance may pick a profile (`probeTiming`) |
 | `HTTPRoute` for `hello.apps.example.com` | port `http` has `expose = "ingress"` (default) and protocol `http` |
@@ -149,7 +149,7 @@ More messages and their fixes are listed in [troubleshooting](guides/troubleshoo
 1. Create `examples/packages/myapp/myapp.k`. Start from `examples/packages/hello/hello.k`: define a config schema
    (extending `schema.InstanceConfig`), an `application` lambda and a `pkg` lambda.
 2. Create `examples/apps/myapp/main.k` that imports `packages.myapp` and calls `pkg` with a config and
-   `prod.settings`.
+   `platform.settings`.
 3. Run `kcl run myapp/main.k` in `examples/apps/`.
 4. Run `make golden-update` in the repository root to record the output as a golden file and
    `make check` to run all checks.

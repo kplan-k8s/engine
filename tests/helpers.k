@@ -7,10 +7,10 @@ is never populated). It is engine-agnostic: any engine implementation that
 emits plain Kubernetes resources can reuse it.
 """
 import engine
-import platform.prod
+import platform
 import schema
 
-settings: schema.PlatformSettings = prod.settings
+settings: schema.PlatformSettings = platform.settings
 
 WORKLOAD_KINDS = ["Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob"]
 

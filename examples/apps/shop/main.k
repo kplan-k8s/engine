@@ -1,6 +1,6 @@
 # Production instance of the `shop` package with a larger upload volume.
 import packages.shop as pkg
-import platform.prod
+import platform
 import schema
 
 pkg.pkg( pkg.ShopConfig {
@@ -9,4 +9,4 @@ pkg.pkg( pkg.ShopConfig {
         uploads = schema.VolumeRequest { size = "50Gi" }
     }
     metadata = { owner = "Shop Team", contact = "info@shop.example.com" }
-}, prod.settings )
+}, platform.settings )

@@ -6,8 +6,8 @@
 
 - [KCL](https://www.kcl-lang.io/docs/user_docs/getting-started/install) 0.13 and
   [kplan](https://github.com/kplan-k8s/cli#install).
-- A platform to test with, published by your platform operator: its registry URL, version, and
-  the name of its settings (here `prod`). Without one, the
+- A platform to test with, published by your platform operator: its registry URL and version.
+  Without one, the
   [reference platform](https://github.com/kplan-k8s/platform-template) does, as below.
 - A registry you may publish to.
 
@@ -209,7 +209,7 @@ test instances, with demo platform settings from the official registry:
 apiVersion: kplan.io/v1alpha1
 kind: KPlan
 spec:
-  platform: { type: oci, url: ghcr.io/kplan-k8s/platform, version: 0.1.18 }
+  platform: { type: oci, url: ghcr.io/kplan-k8s/platforms/reference, version: 0.2.0 }
 ```
 
 For more specific tests, replace it with the link you get from your platform operator.
@@ -233,9 +233,9 @@ Create the instance, `apps/cyberchef/main.k`:
 
 ```kcl
 import packages.cyberchef as pkg
-import platform.prod
+import platform
 
-pkg.pkg( prod.settings )
+pkg.pkg( platform.settings )
 ```
 
 Then render the instance:
@@ -434,7 +434,7 @@ Usually defined by an instance owner, here local to the package to test it. Save
 
 ```kcl
 import packages.navidrome as pkg
-import platform.prod
+import platform
 import schema
 
 _config = pkg.ConfigNavidrome {
@@ -768,7 +768,7 @@ Next to it, `apps/building/main.k`, an instance as an instance owner would write
 <!-- snippet: examples/apps/mosquitto/main.k -->
 ```kcl
 import packages.mosquitto as pkg
-import platform.prod
+import platform
 
 pkg.pkg( pkg.MosquittoConfig {
     accounts = {
@@ -777,11 +777,11 @@ pkg.pkg( pkg.MosquittoConfig {
     }
     external = True
     metadata = { owner = "Facilities", contact = "facilities@example.com" }
-}, prod.settings )
+}, platform.settings )
 ```
 
-Your package is always imported as `packages`, the platform as `platform`; `prod` is the name of
-the platform's settings. Then render the instance:
+Your package is always imported as `packages`, the platform as `platform`, with its settings in
+`platform.settings`. Then render the instance:
 
 ```sh
 kplan run apps/building   # prints what would be deployed

@@ -103,7 +103,7 @@ spec:
   toolchains:
     - engine: { type: oci, url: ghcr.io/kplan-k8s/engine, version: 0.2.3 }
       schema: { version: 0.2.0 }     # the settings' schema version
-      path: settings/0.2             # settings module: prod.k, test.k, ...
+      path: settings/0.2             # settings module: settings.k, ...
       handlers: { ... }
     - engine: { type: oci, url: ghcr.io/kplan-k8s/engine, version: 0.1.24 }
       schema: { version: 0.1.17 }
@@ -114,9 +114,9 @@ spec:
   version, and nothing needs that: the lock pins the platform by digest, so an index always
   refers to the same list (section 4). Messages and the lock identify a toolchain by its index and
   engine version, which the CLI fills in, e.g. `toolchain 2 (engine 0.1.24)`.
-- **Toolchains are not environments.** Test and production remain separate settings values within a
-  toolchain (`prod.k`, `test.k`), as today. A toolchain only covers a range of schema versions.
-- **Same import path in every toolchain.** Applications import `platform.prod`. The CLI maps the
+- **Toolchains are not environments.** Test and production clusters are separate platforms
+  ([platform layers](platform-layers.md)). A toolchain only covers a range of schema versions.
+- **Same import path in every toolchain.** Applications import `platform` and use `platform.settings`. The CLI maps the
   module `platform` to the selected toolchain's directory, so `main.k` stays the same whichever
   toolchain is chosen.
 - **Shared settings are internal modules.** Settings that are the same for all toolchains

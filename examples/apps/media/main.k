@@ -1,6 +1,6 @@
 # Instance of the `media` package with two music libraries; no movies.
 import packages.media as pkg
-import platform.prod
+import platform
 import schema
 
 pkg.pkg( pkg.MediaConfig {
@@ -13,4 +13,4 @@ pkg.pkg( pkg.MediaConfig {
             }
         }
     }
-}, prod.settings )
+}, platform.settings )

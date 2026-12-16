@@ -8,7 +8,7 @@ instance. Kinds without a handler can only be written in the plain form (`schema
 and are rendered generically (`spec` as given, metadata from the engine).
 
 `examples/handlers/monitoring` is a complete handler for ServiceMonitors of the Prometheus
-operator, installed in `examples/platform/prod.k` and used by the `shop` example.
+operator, installed in `examples/platform/settings.k` and used by the `shop` example.
 
 | Role | Does |
 |------|------|
@@ -213,7 +213,7 @@ customResources = lambda config: {str: {str:}} -> {str: schema.CustomResourceHan
 The platform settings call it with the settings of each handler, here those of the example
 platform:
 
-<!-- snippet: examples/platform/prod.k -->
+<!-- snippet: examples/platform/settings.k -->
 ```kcl
     customResources = handlers.customResources( {
         monitoring.settings.selectorLabels = { release = "kube-prometheus" }

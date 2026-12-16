@@ -4,6 +4,13 @@ Decisions about the reference engine, its examples and documentation, with their
 first. Versions are those of `engine/kcl.mod`. Schema decisions are in the schema repository's
 changelog.
 
+## 2026-12-16
+
+- Examples, tests and docs use `import platform` and `platform.settings` instead of
+  `import platform.prod`; the example platform's settings are in `examples/platform/settings.k`
+  (was `prod.k`), as in the platform template. The tutorials name the platform
+  `ghcr.io/kplan-k8s/platforms/reference` 0.2.0.
+
 ## 2026-12-13
 
 - The module Makefile guide recommends released schema and engine versions in a module's `kcl.mod`

@@ -28,7 +28,7 @@ flowchart TB
 |--------|-----------|----------|
 | `schema` | all schemas and type aliases (see the [schema reference](https://github.com/kplan-k8s/schema/blob/main/docs/reference.md)) | `_`-prefixed helpers in `validation.k` |
 | `engine` | `render`, `renderResources`, `instanceName`, `InstanceData`, `RESOLVE_CODES` | every `_`-prefixed lambda |
-| `platform` | `prod.settings` (example only) | — |
+| `platform` | `platform.settings` (example only) | — |
 
 KCL hides `_`-prefixed names from importers, so the boundary is enforced by the language.
 
