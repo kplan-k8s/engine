@@ -29,9 +29,11 @@ changelog.
   `security.enable = False`), they hand their files and the hub's volume to Mosquitto's user
   1883, which Mosquitto switches to; as 1883 they leave them, as a non-root `chown` of the volume
   would fail.
-- The mosquitto example logs connections only with `connectionLog = True`: the health checks
-  connect every few seconds and otherwise filled the log; Mosquitto cannot leave out single
-  addresses. `CONFIG` (was `ACCOUNTS`, the brokers only) carries a fingerprint of the whole
+- The mosquitto example logs connections only with `log = "connections"`, and also every
+  message, subscription and ping with `log = "messages"` (Mosquitto's `log_type all`; it logs
+  messages only at debug level): the health checks connect every few seconds and otherwise
+  filled the log; Mosquitto cannot leave out single addresses. One setting with three levels, as
+  they build on each other (first `connectionLog`, a bool). `CONFIG` (was `ACCOUNTS`, the brokers only) carries a fingerprint of the whole
   configuration, so that brokers and hub restart when it changes.
 
 ## 2026-12-16

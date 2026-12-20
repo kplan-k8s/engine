@@ -521,9 +521,9 @@ schema MosquittoConfig(schema.InstanceConfig):
     accounts: {str: Account}
     # also reachable from outside the cluster (a load balancer)
     external: bool = False
-    # log every connection, e.g. while looking for a client's problem; off by default, as the
-    # health checks connect every few seconds
-    connectionLog: bool = False
+    # logged besides start-up and errors: "connections" (also the health checks', every few
+    # seconds), "messages" also every message, subscription and ping
+    log: "quiet" | "connections" | "messages" = "quiet"
 
     check:
         len(accounts) > 0, "at least one account is required"
@@ -545,14 +545,14 @@ Mosquitto reads one configuration file. Brokers and hub share most of it:
 <!-- snippet: examples/packages/mosquitto/mosquitto.k -->
 ```kcl
 # Settings shared by brokers and hub. The configuration is completed by an init container.
-_common = lambda connectionLog: bool -> str {
-    "allow_anonymous false\npassword_file /mosquitto/work/passwd\nlog_dest stdout\n" + ("" if connectionLog else "connection_messages false\n")
+_common = lambda log: str -> str {
+    "allow_anonymous false\npassword_file /mosquitto/work/passwd\nlog_dest stdout\n" + ("connection_messages false\n" if log == "quiet" else "log_type all\n" if log == "messages" else "")
 }
 
 # The brokers: client listener, accounts and their topics, and the bridge to the hub. The init
 # container appends the hub's address and the bridge's password to the bridge section.
-_brokerConf = lambda connectionLog: bool -> str {
-    _common( connectionLog ) + """\
+_brokerConf = lambda log: str -> str {
+    _common( log ) + """\
 persistence false
 acl_file /mosquitto/work/acl
 listener 1883
@@ -566,8 +566,8 @@ topic # both 1
 # The hub: only the brokers connect to it, with the account "bridge". With the volume `retained`
 # bound, it saves the retained messages there (every minute and when it stops), so that they
 # survive a restart of everything; a restarted broker gets them back from the hub.
-_hubConf = lambda connectionLog: bool, retained: bool -> str {
-    _common( connectionLog ) + ("persistence true\npersistence_location /mosquitto/data/\nautosave_interval 60\n" if retained else "persistence false\n") + "listener 1883\n"
+_hubConf = lambda log: str, retained: bool -> str {
+    _common( log ) + ("persistence true\npersistence_location /mosquitto/data/\nautosave_interval 60\n" if retained else "persistence false\n") + "listener 1883\n"
 }
 
 # Topic permissions of the accounts (mosquitto's acl_file format).
@@ -704,8 +704,8 @@ metadata = schema.Metadata {
 # The application model, separate from rendering so tests can inspect it (see tests/examples_test.k).
 application = lambda config: MosquittoConfig -> schema.Application {
     _aclText = _acl( config.accounts )
-    _brokerConfText = _brokerConf( config.connectionLog )
-    _hubConfText = _hubConf( config.connectionLog, "retained" in (config.persistence or {}) )
+    _brokerConfText = _brokerConf( config.log )
+    _hubConfText = _hubConf( config.log, "retained" in (config.persistence or {}) )
     _brokers = _mosquitto( "broker", _brokerInit, "direct" if config.external else "no", {
         HUB_HOST = { resolve = { code = "incluster", param = "hub" } }
         # changes with the configuration and the accounts' topics, so that the brokers restart and use them

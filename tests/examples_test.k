@@ -72,15 +72,20 @@ test_mosquitto_example = lambda {
     assert find(_rs, "ConfigMap", "mosquitto-broker-config").data.acl == "user sensors\ntopic write building/#\n\nuser dashboard\ntopic read #\n\n"
 }
 
-# Connections are logged only on request; switching it restarts brokers and hub (CONFIG changes).
-test_mosquitto_connection_log = lambda {
+# Connections and messages are logged only on request; switching restarts brokers and hub (CONFIG changes).
+test_mosquitto_log = lambda {
     _quiet = mosquitto.MosquittoConfig { accounts = { dashboard = { read = ["#"] } } }
-    _loud = mosquitto.MosquittoConfig { accounts = { dashboard = { read = ["#"] } }, connectionLog = True }
+    _loud = mosquitto.MosquittoConfig { accounts = { dashboard = { read = ["#"] } }, log = "connections" }
+    _all = mosquitto.MosquittoConfig { accounts = { dashboard = { read = ["#"] } }, log = "messages" }
     _rs = render(engine.instantiate(mosquitto.application(_quiet), _quiet))
     _rs2 = render(engine.instantiate(mosquitto.application(_loud), _loud))
+    _rs3 = render(engine.instantiate(mosquitto.application(_all), _all))
     assert "connection_messages false" in find(_rs, "ConfigMap", "mosquitto-broker-config").data["mosquitto.conf"]
     assert "connection_messages false" in find(_rs, "ConfigMap", "mosquitto-hub-config").data["mosquitto.conf"]
     assert "connection_messages" not in find(_rs2, "ConfigMap", "mosquitto-broker-config").data["mosquitto.conf"]
+    assert "log_type" not in find(_rs2, "ConfigMap", "mosquitto-broker-config").data["mosquitto.conf"]
+    assert "log_type all" in find(_rs3, "ConfigMap", "mosquitto-broker-config").data["mosquitto.conf"]
+    assert "connection_messages" not in find(_rs3, "ConfigMap", "mosquitto-hub-config").data["mosquitto.conf"]
     _config = lambda rs, d -> [str] { [e.value for e in podSpec(find(rs, "Deployment", d)).initContainers[0].env if e.name == "CONFIG"] }
     assert _config(_rs, "mosquitto-broker") != _config(_rs2, "mosquitto-broker")
     assert _config(_rs, "mosquitto-hub") != _config(_rs2, "mosquitto-hub")

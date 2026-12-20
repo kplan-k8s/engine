@@ -239,7 +239,7 @@ All optional, in the same `pkg.MosquittoConfig { ... }`:
     criticality = { broker = "critical" }                  # three brokers instead of two
     sizing = { broker = { broker = { memory = "medium" } } } # more memory for the brokers
     probeTiming = "fast"                                   # detect a failed broker early
-    connectionLog = True                                   # log every connection, e.g. to find a client's problem
+    log = "connections"                                    # log connections; "messages": also every message
     persistence = { retained = schema.VolumeRequest {} }   # keep retained messages (import schema)
 ```
 
@@ -248,9 +248,12 @@ The same goes for `probeTiming`, how often the health checks run: "fast" detects
 "normal" is the default, "relaxed" and "slow" probe rarely, e.g. for an application that writes
 every probe to its log and is not vital to you.
 
-Connections are not logged by default: the health checks connect every few seconds and would
-fill the log. `connectionLog = True` logs every connection and disconnection, e.g. while a client
-fails to connect; the brokers and the hub restart with it.
+Connections and messages are not logged by default: the health checks connect every few
+seconds and would fill the log. `log = "connections"` logs every connection and disconnection,
+e.g. while a client fails to connect; `log = "messages"` also every message, subscription and
+ping, which adds up quickly. The brokers and the hub restart when it changes. To watch the
+traffic without a restart, subscribe with `mosquitto_sub -t '#' -v` and an account that may read
+everything.
 
 Retained messages, the last value of a topic that a new subscriber gets at once, survive the
 restart of a broker: it gets them back from the hub. With the volume `retained`, the hub saves
