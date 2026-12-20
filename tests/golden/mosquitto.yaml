@@ -35,6 +35,8 @@ data:
 
     log_dest stdout
 
+    connection_messages false
+
     persistence false
 
     acl_file /mosquitto/work/acl
@@ -71,6 +73,8 @@ data:
     password_file /mosquitto/work/passwd
 
     log_dest stdout
+
+    connection_messages false
 
     persistence false
 
@@ -191,7 +195,7 @@ kind: Deployment
 metadata:
   annotations:
     example.com/contact: facilities@example.com
-    kplan.io/config: accounts = dict {sensors = Account {read = [], write = [building/+/temperature, building/+/humidity]}, dashboard = Account {read = [building/#], write = []}}, external = True
+    kplan.io/config: accounts = dict {sensors = Account {read = [], write = [building/+/temperature, building/+/humidity]}, dashboard = Account {read = [building/#], write = []}}, external = True, connectionLog = False
   labels:
     app: mosquitto
     app.kubernetes.io/component: broker
@@ -301,8 +305,8 @@ spec:
         env:
         - name: HUB_HOST
           value: mosquitto-hub
-        - name: ACCOUNTS
-          value: d654062cfb979b43b2682f52a7e7ed1c26622d6c32b3fa26b3b6164ac0635997
+        - name: CONFIG
+          value: 7c2ab5b24e4d084b005a7d8e0f9997c3692f822bd4b28b18a85ef74834b09ba6
         - name: TZ
           value: Europe/Zurich
         image: eclipse-mosquitto:2.1.4-alpine
@@ -364,7 +368,7 @@ kind: Deployment
 metadata:
   annotations:
     example.com/contact: facilities@example.com
-    kplan.io/config: accounts = dict {sensors = Account {read = [], write = [building/+/temperature, building/+/humidity]}, dashboard = Account {read = [building/#], write = []}}, external = True
+    kplan.io/config: accounts = dict {sensors = Account {read = [], write = [building/+/temperature, building/+/humidity]}, dashboard = Account {read = [building/#], write = []}}, external = True, connectionLog = False
   labels:
     app: mosquitto
     app.kubernetes.io/component: hub
@@ -476,6 +480,8 @@ spec:
 
           '
         env:
+        - name: CONFIG
+          value: 86e53e0357e941c1e2e2822203272705a050849eef0a1d959cc06d33b7431d44
         - name: TZ
           value: Europe/Zurich
         image: eclipse-mosquitto:2.1.4-alpine
