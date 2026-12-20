@@ -16,6 +16,12 @@ changelog.
   for discovery and device states). Only the hub: it holds every retained message, and a broker
   restored from an old store would push outdated retained messages to it; the brokers start
   empty and get them back from the hub.
+- The mosquitto example's init scripts write the password lines to stdout (`mosquitto_passwd -c
+  -b -`): since 2.1, `-c` refuses an existing file, which broke the temporary file reused per
+  account and a second run of the init container. Run as root (a platform with
+  `security.enable = False`), they hand their files and the hub's volume to Mosquitto's user
+  1883, which Mosquitto switches to; as 1883 they leave them, as a non-root `chown` of the volume
+  would fail.
 
 ## 2026-12-16
 

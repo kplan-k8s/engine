@@ -297,7 +297,7 @@ spec:
       - command:
         - sh
         - -c
-        - "set -e\ncd /mosquitto/work\ncp /mosquitto/config/mosquitto.conf /mosquitto/config/acl .\nprintf 'address %s:1883\\nremote_password %s\\n' \"$HUB_HOST\" \"$(cat /mosquitto/bridge/bridge)\" >> mosquitto.conf\n: > passwd\nfor account in /mosquitto/accounts/*; do\n  mosquitto_passwd -c -b one \"$(basename \"$account\")\" \"$(cat \"$account\")\"\n  cat one >> passwd\ndone\nrm -f one\nchmod 0700 mosquitto.conf acl passwd\n"
+        - "set -e\ncd /mosquitto/work\ncp /mosquitto/config/mosquitto.conf /mosquitto/config/acl .\nprintf 'address %s:1883\\nremote_password %s\\n' \"$HUB_HOST\" \"$(cat /mosquitto/bridge/bridge)\" >> mosquitto.conf\n: > passwd\nfor account in /mosquitto/accounts/*; do\n  mosquitto_passwd -c -b - \"$(basename \"$account\")\" \"$(cat \"$account\")\" >> passwd\ndone\nchmod 0700 mosquitto.conf acl passwd\n# as root (a platform without security settings), mosquitto switches to its user 1883\nif [ \"$(id -u)\" = 0 ]; then chown 1883:1883 mosquitto.conf acl passwd; fi\n"
         env:
         - name: HUB_HOST
           value: mosquitto-hub
@@ -462,9 +462,17 @@ spec:
 
           cp /mosquitto/config/mosquitto.conf .
 
-          mosquitto_passwd -c -b passwd bridge "$(cat /mosquitto/bridge/bridge)"
+          mosquitto_passwd -c -b - bridge "$(cat /mosquitto/bridge/bridge)" > passwd
 
           chmod 0700 mosquitto.conf passwd
+
+          # as root (a platform without security settings), mosquitto switches to its user 1883, which
+
+          # needs its files and the volume retained
+
+          if [ "$(id -u)" = 0 ]; then chown 1883:1883 mosquitto.conf passwd; fi
+
+          if [ "$(id -u)" = 0 ] && [ -d /mosquitto/data ]; then chown 1883:1883 /mosquitto/data; fi
 
           '
         env:

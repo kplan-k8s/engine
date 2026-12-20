@@ -603,11 +603,11 @@ cp /mosquitto/config/mosquitto.conf /mosquitto/config/acl .
 printf 'address %s:1883\\nremote_password %s\\n' "$HUB_HOST" "$(cat /mosquitto/bridge/bridge)" >> mosquitto.conf
 : > passwd
 for account in /mosquitto/accounts/*; do
-  mosquitto_passwd -c -b one "$(basename "$account")" "$(cat "$account")"
-  cat one >> passwd
+  mosquitto_passwd -c -b - "$(basename "$account")" "$(cat "$account")" >> passwd
 done
-rm -f one
 chmod 0700 mosquitto.conf acl passwd
+# as root (a platform without security settings), mosquitto switches to its user 1883
+if [ "$(id -u)" = 0 ]; then chown 1883:1883 mosquitto.conf acl passwd; fi
 """
 ```
 
@@ -639,7 +639,7 @@ _mosquitto = lambda name: str, init: str, expose: str, extra: {str:} -> schema.C
                     "${name}-config" = { mountPath = "/mosquitto/config", readOnly = True }
                     bridge = { mountPath = "/mosquitto/bridge", readOnly = True }
                     work = { mountPath = "/mosquitto/work" }
-                } | ({ accounts = { mountPath = "/mosquitto/accounts", readOnly = True } } if name == "broker" else {})
+                } | ({ accounts = { mountPath = "/mosquitto/accounts", readOnly = True } } if name == "broker" else { retained = { mountPath = "/mosquitto/data" } })
             }
             "${name}" = schema.ServiceUnit {
                 image = metadata.images.mosquitto
