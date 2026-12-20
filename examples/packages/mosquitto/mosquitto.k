@@ -29,7 +29,6 @@ schema MosquittoConfig(schema.InstanceConfig):
 
 # Settings shared by brokers and hub. The configuration is completed by an init container.
 _common = """\
-per_listener_settings false
 allow_anonymous false
 password_file /mosquitto/work/passwd
 persistence false
@@ -125,7 +124,7 @@ metadata = schema.Metadata {
     images = {
         mosquitto = {
             repository = "eclipse-mosquitto"
-            tag = "2.0.22"
+            tag = "2.1.4-alpine"
             # the release notes of the Mosquitto version the image has
             releaseNotes = "https://github.com/eclipse-mosquitto/mosquitto/releases/tag/v{version}"
         }

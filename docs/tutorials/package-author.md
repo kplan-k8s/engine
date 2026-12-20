@@ -539,7 +539,6 @@ Mosquitto reads one configuration file. Brokers and hub share most of it:
 ```kcl
 # Settings shared by brokers and hub. The configuration is completed by an init container.
 _common = """\
-per_listener_settings false
 allow_anonymous false
 password_file /mosquitto/work/passwd
 persistence false
@@ -684,7 +683,7 @@ metadata = schema.Metadata {
     images = {
         mosquitto = {
             repository = "eclipse-mosquitto"
-            tag = "2.0.22"
+            tag = "2.1.4-alpine"
             # the release notes of the Mosquitto version the image has
             releaseNotes = "https://github.com/eclipse-mosquitto/mosquitto/releases/tag/v{version}"
         }
@@ -832,12 +831,12 @@ so: merging a change publishes nothing. First the version, from the image tag:
 
 ```sh
 make check                  # the manifests, every test instance renders (kplan run), the tests pass
-make version P=mosquitto    # 2.0.22, the tag of the image eclipse-mosquitto
+make version P=mosquitto    # 2.1.4, the version in the tag of the image eclipse-mosquitto (2.1.4-alpine)
 ```
 
 The version is the number in the tag, without a prefix of letters or a suffix:
 `33.0.10-apache` and `release-1.9.0` give `33.0.10` and `1.9.0`. A change of the package alone,
-or a new image of the same version (`-ls200` to `-ls201`), gets a fourth number: `2.0.22.1`.
+or a new image of the same version (`-ls200` to `-ls201`), gets a fourth number: `2.1.4.1`.
 With images of different tags, mark the one that sets the version, on its line:
 
 ```kcl
@@ -849,9 +848,9 @@ Tags that are no release (`latest`, `1.2.3-rc.1`, `RELEASE.2025-06-01T…`) need
 
 Then publish it, in one of three ways:
 
-- `make release P=mosquitto` commits the version, tags the commit `messaging/mosquitto/2.0.22`
-  (`mosquitto/2.0.22` without a category) and pushes both; the tag starts the workflow that
-  publishes the package. A release candidate (`make version P=mosquitto V=2.0.22-rc.1`) is
+- `make release P=mosquitto` commits the version, tags the commit `messaging/mosquitto/2.1.4`
+  (`mosquitto/2.1.4` without a category) and pushes both; the tag starts the workflow that
+  publishes the package. A release candidate (`make version P=mosquitto V=2.1.4-rc.1`) is
   published too, but not offered to service owners.
 - The label `release` on a pull request: the workflow sets the versions of the packages it
   changes and commits them to the pull request; merged with the label, they are published.
@@ -881,7 +880,7 @@ make check                   # renders the test instances with it
 ```
 
 Raise a package's schema version when it needs something newer, e.g. a new kind of data item,
-and give it a new version (the next fourth number, `2.0.22.1`, with `make version P=mosquitto`):
+and give it a new version (the next fourth number, `2.1.4.1`, with `make version P=mosquitto`):
 its users then need a platform whose engine renders that schema. When a schema release breaks
 compatibility, `make check` fails for the packages written for an older schema; adapt them one
 after the other.

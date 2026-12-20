@@ -4,6 +4,11 @@ Decisions about the reference engine, its examples and documentation, with their
 first. Versions are those of `engine/kcl.mod`. Schema decisions are in the schema repository's
 changelog.
 
+## 2026-12-20
+
+- The mosquitto example uses Mosquitto 2.1.4 (`2.1.4-alpine`: Docker Hub publishes 2.1 only with
+  the suffix) without `per_listener_settings false`, deprecated in 2.1 and the default anyway.
+
 ## 2026-12-16
 
 - Examples, tests and docs use `import platform` and `platform.settings` instead of

@@ -595,7 +595,7 @@ release notes of the application for the version it has:
     images = {
         mosquitto = {
             repository = "eclipse-mosquitto"
-            tag = "2.0.22"
+            tag = "2.1.4-alpine"
             # the release notes of the Mosquitto version the image has
             releaseNotes = "https://github.com/eclipse-mosquitto/mosquitto/releases/tag/v{version}"
         }
@@ -660,7 +660,7 @@ In a repository where other instances move on, give them a platform of their own
 apiVersion: kplan.io/v1alpha1
 kind: KPlan
 spec:
-  package: { type: oci, url: oci.example.com/packages/messaging/mosquitto, version: 2.0.22 }
+  package: { type: oci, url: oci.example.com/packages/messaging/mosquitto, version: 2.1.4 }
   platform: { type: oci, url: oci.example.com/platform, version: 1.9.0 }
 ```
 
