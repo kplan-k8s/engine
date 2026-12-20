@@ -58,6 +58,19 @@ test_expose_direct_creates_loadbalancer_with_annotations = lambda {
     assertConsistent(_rs)
 }
 
+# A direct port without dnsSuffix takes the instance's host name, unless the gateway publishes an
+# http port of the application under that name.
+test_expose_direct_without_suffix_takes_instance_host = lambda {
+    _dns = { networking = settings.networking | { keyDNSAllocation = "dns.example.com/hostname" } }
+    _rs = renderWith(_appWithPorts({ mqtt = { port = 1883, protocol = "tcp", expose = "direct" } }), _dns)
+    assert find(_rs, "Service", "demo").metadata.annotations == { "dns.example.com/hostname" = "demo.apps.example.com" }
+    _rs2 = renderWith(_appWithPorts({
+        http = { port = 8080 }
+        mqtt = { port = 1883, protocol = "tcp", expose = "direct" }
+    }), _dns)
+    assert [s.metadata.annotations for s in ofKind(_rs2, "Service") if s.spec.type == "LoadBalancer"] == [{}], "the name belongs to the HTTP route"
+}
+
 test_httproute_custom_ingress_rules = lambda {
     _rs = render(_appWithPorts({ http = { port = 8080, ingress = {
         app = schema.HttpRoute { prefix = "/app", backendPrefix = "/", timeout = 30, redirectRoot = True }

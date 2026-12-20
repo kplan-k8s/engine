@@ -36,7 +36,7 @@ _service = lambda _instance: InstanceData, app: schema.Application, componentNam
                     # # p3_1 = [c.units for _, c in app.components if typeof( c ) == "ComponentService"][1] # if typeof( u ) == "ServiceUnit"
                     # p4 = len( [u_n for u_n, u in [c.units for _, c in app.components if typeof( c ) == "ComponentService"][0] if typeof( u ) == "ServiceUnit"] )
                 })
-                if suffix and (_instance.platform.networking.keyDNSAllocation):
+                if (_instance.platform.networking.keyDNSAllocation) and (suffix or (svc_type == "LoadBalancer" and _hostForDirect( app ))):
                     annotations = annotations | {
                         (_instance.platform.networking.keyDNSAllocation) = _dnsName( _instance, suffix )
                     }
@@ -62,6 +62,20 @@ _service = lambda _instance: InstanceData, app: schema.Application, componentNam
     _lst
 }
 
+
+# Whether the application's only LoadBalancer Service without a dnsSuffix may take the instance's
+# host name "<instance>.<domain>": only if no port is published on the gateway (whose HTTP routes
+# use that name) and no other unit also has direct ports without a suffix.
+_hostForDirect = lambda app: schema.Application -> bool {
+    _ports = [
+        { unit = "${cName}/${uName}", port = p }
+        for cName, c in app.components
+        for uName, u in ( c.units if typeof( c ) == "ComponentService" else {} )
+        for _, p in ( u.ports or {} if typeof( u ) == "ServiceUnit" else {} )
+    ]
+    _units = {e.unit: True for e in _ports if e.port.expose == "direct" and not e.port.dnsSuffix}
+    not any e in _ports { e.port.expose == "ingress" and e.port.protocol in ["http", "https"] } and len( _units ) == 1
+}
 
 _serviceCluster = lambda _instance: InstanceData, app: schema.Application, componentName: str, unitName: str, unit: schema.ServiceUnit -> any {
     _service( _instance, app, componentName, unitName, unit, "ClusterIP", ["no", "ingress"] )

@@ -86,7 +86,10 @@ ports = {
 - Service ports default to 80 for `http`, 443 for `https`, otherwise the container port; set
   `svcPort` to change it.
 - `dnsSuffix` moves a port into its own Service `<instance>-<suffix>`; the platform's DNS
-  annotation then publishes `<instance>-<suffix>.<domain>`.
+  annotation then publishes `<instance>-<suffix>.<domain>`. Direct ports without one get the
+  instance's own name, `<instance>.<domain>`, if the application publishes no `http`/`https`
+  port on the gateway (its HTTP routes use that name) and no other unit has direct ports
+  without a suffix.
 - Port names: at most 15 characters, lowercase letters, digits and `-`.
 
 ## Route paths on the gateway

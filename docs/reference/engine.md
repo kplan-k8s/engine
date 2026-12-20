@@ -109,7 +109,7 @@ affinity.
 | platform `commonAnnotations` | all |
 | `kplan.io/config` | workloads, if `render` received an instance config |
 | `<keyLBAllocation>` | LoadBalancer Services with `lbAllocation` |
-| `<keyDNSAllocation>` | Services with `dnsSuffix` |
+| `<keyDNSAllocation>` | Services with `dnsSuffix` (`<instance>-<suffix>.<domain>`); the LoadBalancer Service of direct ports without one (`<instance>.<domain>`), if it is the application's only one and the application has no `http`/`https` port on the gateway |
 | `argocd.argoproj.io/hook: Sync`, `argocd.argoproj.io/hook-delete-policy: BeforeHookCreation` | Jobs with `runOnDeploy` |
 
 ## Pods and containers

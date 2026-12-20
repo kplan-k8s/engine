@@ -6,6 +6,13 @@ changelog.
 
 ## 2026-12-20
 
+- A LoadBalancer Service of direct ports without `dnsSuffix` gets the platform's DNS annotation
+  with the instance's host name, `<instance>.<domain>`, when the application has no `http`/`https`
+  port on the gateway and no other unit has such direct ports. Before, only Services with a
+  `dnsSuffix` got one, so a package with only direct ports (mosquitto) had no DNS name unless it
+  chose a suffix, which changes the host name its clients use. The gateway's HTTP routes use
+  `<instance>.<domain>`, hence the condition.
+
 - The mosquitto example uses Mosquitto 2.1.4 (`2.1.4-alpine`: Docker Hub publishes 2.1 only with
   the suffix) without `per_listener_settings false`, deprecated in 2.1 and the default anyway.
 - The mosquitto example's accounts list the topics to read and to write (`read`, `write`) instead
