@@ -11,6 +11,11 @@ changelog.
 - The mosquitto example's accounts list the topics to read and to write (`read`, `write`) instead
   of one `access` for all `topics`: an account reading everything but writing only `weather/#`
   could not be expressed. Mosquitto's ACL file allows it, with a line per topic and access.
+- The mosquitto example's hub saves the retained messages when the instance binds the optional
+  volume `retained`, so that they survive a restart of everything (Home Assistant relies on them
+  for discovery and device states). Only the hub: it holds every retained message, and a broker
+  restored from an old store would push outdated retained messages to it; the brokers start
+  empty and get them back from the hub.
 
 ## 2026-12-16
 

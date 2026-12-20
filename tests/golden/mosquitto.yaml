@@ -33,9 +33,9 @@ data:
 
     password_file /mosquitto/work/passwd
 
-    persistence false
-
     log_dest stdout
+
+    persistence false
 
     acl_file /mosquitto/work/acl
 
@@ -70,9 +70,9 @@ data:
 
     password_file /mosquitto/work/passwd
 
-    persistence false
-
     log_dest stdout
+
+    persistence false
 
     listener 1883
 

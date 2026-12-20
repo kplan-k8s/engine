@@ -72,3 +72,20 @@ test_mosquitto_example = lambda {
     assert find(_rs, "ConfigMap", "mosquitto-broker-config").data.acl == "user sensors\ntopic write building/#\n\nuser dashboard\ntopic read #\n\n"
 }
 
+# Without the volume `retained`, nothing is saved; with it, only the hub saves, on its volume.
+test_mosquitto_retained = lambda {
+    _accounts = { dashboard = { read = ["#"] } }
+    _without = mosquitto.MosquittoConfig { accounts = _accounts }
+    _rs = render(engine.instantiate(mosquitto.application(_without), _without))
+    assert "persistence false" in find(_rs, "ConfigMap", "mosquitto-hub-config").data["mosquitto.conf"]
+    assert not [r for r in _rs if r.kind == "PersistentVolumeClaim"], "no volume unless bound"
+    _with = mosquitto.MosquittoConfig { accounts = _accounts, persistence = { retained = schema.VolumeRequest {} } }
+    _rs2 = render(engine.instantiate(mosquitto.application(_with), _with))
+    assertConsistent(_rs2)
+    assert "persistence true\npersistence_location /mosquitto/data/" in find(_rs2, "ConfigMap", "mosquitto-hub-config").data["mosquitto.conf"]
+    assert "persistence false" in find(_rs2, "ConfigMap", "mosquitto-broker-config").data["mosquitto.conf"], "brokers never save"
+    _mounts = lambda d -> [str] { [m.mountPath for c in podSpec(d).containers for m in c.volumeMounts] }
+    assert "/mosquitto/data" in _mounts(find(_rs2, "Deployment", "mosquitto-hub"))
+    assert "/mosquitto/data" not in _mounts(find(_rs2, "Deployment", "mosquitto-broker"))
+}
+

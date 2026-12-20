@@ -143,7 +143,8 @@ You decide:
   or both;
 - whether the broker is **reachable from outside** the cluster, e.g. for devices in the
   building;
-- optionally, **three brokers** instead of two, and **more memory or CPU**.
+- optionally, **three brokers** instead of two, **more memory or CPU**, and a **volume for
+  retained messages**.
 
 Everything else, such as where it runs, how it is monitored, sizes and security rules, comes
 from the platform.
@@ -238,12 +239,18 @@ All optional, in the same `pkg.MosquittoConfig { ... }`:
     criticality = { broker = "critical" }                  # three brokers instead of two
     sizing = { broker = { broker = { memory = "medium" } } } # more memory for the brokers
     probeTiming = "fast"                                   # detect a failed broker early
+    persistence = { retained = schema.VolumeRequest {} }   # keep retained messages (import schema)
 ```
 
 The sizes are classes (`small`, `medium`, `large`, ...); the platform defines what they mean.
 The same goes for `probeTiming`, how often the health checks run: "fast" detects failures early,
 "normal" is the default, "relaxed" and "slow" probe rarely, e.g. for an application that writes
 every probe to its log and is not vital to you.
+
+Retained messages, the last value of a topic that a new subscriber gets at once, survive the
+restart of a broker: it gets them back from the hub. With the volume `retained`, the hub saves
+them, so that they also survive a restart of everything, e.g. of the cluster. Clients that rely
+on them, such as Home Assistant (device discovery and states), need it.
 
 ## 7. Check before you commit
 

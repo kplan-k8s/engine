@@ -545,13 +545,13 @@ Mosquitto reads one configuration file. Brokers and hub share most of it:
 _common = """\
 allow_anonymous false
 password_file /mosquitto/work/passwd
-persistence false
 log_dest stdout
 """
 
 # The brokers: client listener, accounts and their topics, and the bridge to the hub. The init
 # container appends the hub's address and the bridge's password to the bridge section.
 _brokerConf = _common + """\
+persistence false
 acl_file /mosquitto/work/acl
 listener 1883
 
@@ -560,10 +560,12 @@ remote_username bridge
 topic # both 1
 """
 
-# The hub: only the brokers connect to it, with the account "bridge".
-_hubConf = _common + """\
-listener 1883
-"""
+# The hub: only the brokers connect to it, with the account "bridge". With the volume `retained`
+# bound, it saves the retained messages there (every minute and when it stops), so that they
+# survive a restart of everything; a restarted broker gets them back from the hub.
+_hubConf = lambda retained: bool -> str {
+    _common + ("persistence true\npersistence_location /mosquitto/data/\nautosave_interval 60\n" if retained else "persistence false\n") + "listener 1883\n"
+}
 
 # Topic permissions of the accounts (mosquitto's acl_file format).
 _acl = lambda accounts: {str: Account} -> str {
@@ -652,7 +654,7 @@ _mosquitto = lambda name: str, init: str, expose: str, extra: {str:} -> schema.C
                     readiness = { socket = "mqtt" }
                     liveness = { socket = "mqtt" }
                 }
-                storage = { work = { mountPath = "/mosquitto/work", readOnly = True } }
+                storage = { work = { mountPath = "/mosquitto/work", readOnly = True } } | ({ retained = { mountPath = "/mosquitto/data" } } if name == "hub" else {})
             }
         }
     }
@@ -684,6 +686,8 @@ where Renovate updates it; `releaseNotes` (`{version}` is the version in the tag
 metadata = schema.Metadata {
     name = "mosquitto"
     owner = "team-messaging"
+    # the hub's retained messages; without it, they are lost when everything restarts
+    persistence = { retained = schema.PersistenceSpecs { pattern = "database", size = "100Mi", optional = True } }
     images = {
         mosquitto = {
             repository = "eclipse-mosquitto"
@@ -722,7 +726,7 @@ application = lambda config: MosquittoConfig -> schema.Application {
         data = {
             brokerConf = schema.Configuration { value = _brokerConf, key = "mosquitto.conf", volume = "broker-config", component = ["broker"] }
             brokerAcl = schema.Configuration { value = _aclText, key = "acl", volume = "broker-config", component = ["broker"] }
-            hubConf = schema.Configuration { value = _hubConf, key = "mosquitto.conf", volume = "hub-config", component = ["hub"] }
+            hubConf = schema.Configuration { value = _hubConf( "retained" in (config.persistence or {}) ), key = "mosquitto.conf", volume = "hub-config", component = ["hub"] }
             # password of the brokers' connection to the hub, at "<instance>/bridge" in the store
             bridge = schema.Secret { volume = "bridge" }
             work = schema.Persistence { volume = schema.VolumeEmpty { maxSize = "10Mi" } }
