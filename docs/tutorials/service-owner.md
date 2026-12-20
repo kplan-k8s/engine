@@ -191,8 +191,8 @@ import platform
 
 pkg.pkg( pkg.MosquittoConfig {
     accounts = {
-        sensors = { topics = ["building/+/temperature", "building/+/humidity"], access = "write" }
-        dashboard = { topics = ["building/#"], access = "read" }
+        sensors = { write = ["building/+/temperature", "building/+/humidity"] }
+        dashboard = { read = ["building/#"] }
     }
     external = True
     metadata = { owner = "Facilities", contact = "facilities@example.com" }
@@ -204,12 +204,13 @@ Each account has:
 | Setting | Meaning | Default |
 |---------|---------|---------|
 | name (`sensors`) | the user name clients log in with: lowercase letters, digits and `-` | |
-| `topics` | the topics it may use. `+` stands for one level, `#` for any number of levels at the end: `building/+/temperature` matches `building/lobby/temperature`, `building/#` everything below `building/` | `["#"]`: all topics |
-| `access` | `write` (publish), `read` (subscribe) or `readwrite` | `readwrite` |
+| `read` | the topics it may subscribe to. `+` stands for one level, `#` for any number of levels at the end: `building/+/temperature` matches `building/lobby/temperature`, `building/#` everything below `building/` | none |
+| `write` | the topics it may publish to; a topic in both lists may be used both ways. An account needs at least one topic | none |
 
 Here the sensors may only publish temperatures and humidities; the dashboard may read everything
-in the building but publish nothing. A client trying more is not disconnected, but its messages
-and subscriptions outside its topics are ignored.
+in the building but publish nothing. An account that reads everything but publishes only weather
+data would be `{ read = ["#"], write = ["weather/#"] }`. A client trying more is not
+disconnected, but its messages and subscriptions outside its topics are ignored.
 
 `external = True` makes the broker reachable from outside the cluster; leave it out if only
 applications in the cluster use it. `metadata` tells others who is responsible for the instance.
@@ -296,7 +297,7 @@ The first prints `building/lobby/temperature 21.5`, whichever broker each client
 | Change | What to do |
 |--------|------------|
 | new account | write its password into the store first, then add the account and commit. The brokers restart, one after the other, and know the account. |
-| other topics or access | change and commit; the brokers restart with the new permissions |
+| other topics | change and commit; the brokers restart with the new permissions |
 | remove an account | remove it and commit; delete its password from the store |
 | new password | change it in the store; the brokers read passwords when they start, so restart them (in your GitOps tool) once the new password has reached the cluster. The platform fetches secrets periodically, e.g. every 15 minutes. |
 | new package version | Renovate proposes it in a pull request ([below](#updates)). By hand: `kplan versions check` lists newer versions of package and platform; `kplan versions update` takes the newest, `kplan resolve .` checks it; commit |

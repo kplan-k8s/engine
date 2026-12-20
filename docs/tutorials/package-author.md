@@ -483,7 +483,7 @@ flowchart LR
 
 Instance owners refer to your package and decide on their specific configuration:
 - which accounts exist,
-- which topics each may use,
+- which topics each may read, and which it may write,
 - and whether the broker is reachable from outside the cluster.
 
 Passwords never appear in the configuration: they come from the platform's secret store.
@@ -507,9 +507,13 @@ outside the cluster can reach it:
 # An account of a client. Its password is read from the platform's secret store, at
 # "<instance>/<user name>".
 schema Account:
-    # topics the account may use; MQTT wildcards (+, #) are allowed
-    topics: [str] = ["#"]
-    access: "read" | "write" | "readwrite" = "readwrite"
+    # topics the account may subscribe to; MQTT wildcards (+, #) are allowed
+    read: [str] = []
+    # topics the account may publish to; a topic in both lists may be used both ways
+    write: [str] = []
+
+    check:
+        read or write, "an account needs topics to read or write"
 
 # Settings a service owner may change per instance.
 schema MosquittoConfig(schema.InstanceConfig):
@@ -563,7 +567,7 @@ listener 1883
 
 # Topic permissions of the accounts (mosquitto's acl_file format).
 _acl = lambda accounts: {str: Account} -> str {
-    "".join(["user ${name}\n" + "".join(["topic ${a.access} ${t}\n" for t in a.topics]) + "\n" for name, a in accounts])
+    "".join(["user ${name}\n" + "".join(["topic read ${t}\n" for t in a.read]) + "".join(["topic write ${t}\n" for t in a.write]) + "\n" for name, a in accounts])
 }
 ```
 
@@ -771,8 +775,8 @@ import platform
 
 pkg.pkg( pkg.MosquittoConfig {
     accounts = {
-        sensors = { topics = ["building/+/temperature", "building/+/humidity"], access = "write" }
-        dashboard = { topics = ["building/#"], access = "read" }
+        sensors = { write = ["building/+/temperature", "building/+/humidity"] }
+        dashboard = { read = ["building/#"] }
     }
     external = True
     metadata = { owner = "Facilities", contact = "facilities@example.com" }

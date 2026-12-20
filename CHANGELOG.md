@@ -8,6 +8,9 @@ changelog.
 
 - The mosquitto example uses Mosquitto 2.1.4 (`2.1.4-alpine`: Docker Hub publishes 2.1 only with
   the suffix) without `per_listener_settings false`, deprecated in 2.1 and the default anyway.
+- The mosquitto example's accounts list the topics to read and to write (`read`, `write`) instead
+  of one `access` for all `topics`: an account reading everything but writing only `weather/#`
+  could not be expressed. Mosquitto's ACL file allows it, with a line per topic and access.
 
 ## 2026-12-16
 

@@ -9,9 +9,13 @@ import engine
 # An account of a client. Its password is read from the platform's secret store, at
 # "<instance>/<user name>".
 schema Account:
-    # topics the account may use; MQTT wildcards (+, #) are allowed
-    topics: [str] = ["#"]
-    access: "read" | "write" | "readwrite" = "readwrite"
+    # topics the account may subscribe to; MQTT wildcards (+, #) are allowed
+    read: [str] = []
+    # topics the account may publish to; a topic in both lists may be used both ways
+    write: [str] = []
+
+    check:
+        read or write, "an account needs topics to read or write"
 
 # Settings a service owner may change per instance.
 schema MosquittoConfig(schema.InstanceConfig):
@@ -53,7 +57,7 @@ listener 1883
 
 # Topic permissions of the accounts (mosquitto's acl_file format).
 _acl = lambda accounts: {str: Account} -> str {
-    "".join(["user ${name}\n" + "".join(["topic ${a.access} ${t}\n" for t in a.topics]) + "\n" for name, a in accounts])
+    "".join(["user ${name}\n" + "".join(["topic read ${t}\n" for t in a.read]) + "".join(["topic write ${t}\n" for t in a.write]) + "\n" for name, a in accounts])
 }
 
 # Writes the final configuration and the password file into /mosquitto/work, readable only by

@@ -53,7 +53,7 @@ test_media_example = lambda {
 # The brokers reach the hub by its Service; each pod mounts only the secrets it needs.
 test_mosquitto_example = lambda {
     _config = mosquitto.MosquittoConfig {
-        accounts = { sensors = { topics = ["building/#"], access = "write" }, dashboard = { access = "read" } }
+        accounts = { sensors = { write = ["building/#"] }, dashboard = { read = ["#"] } }
         criticality = { broker = "critical" }
     }
     _rs = render(engine.instantiate(mosquitto.application(_config), _config))

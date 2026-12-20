@@ -191,7 +191,7 @@ kind: Deployment
 metadata:
   annotations:
     example.com/contact: facilities@example.com
-    kplan.io/config: accounts = dict {sensors = Account {topics = [building/+/temperature, building/+/humidity], access = "write"}, dashboard = Account {topics = [building/#], access = "read"}}, external = True
+    kplan.io/config: accounts = dict {sensors = Account {read = [], write = [building/+/temperature, building/+/humidity]}, dashboard = Account {read = [building/#], write = []}}, external = True
   labels:
     app: mosquitto
     app.kubernetes.io/component: broker
@@ -364,7 +364,7 @@ kind: Deployment
 metadata:
   annotations:
     example.com/contact: facilities@example.com
-    kplan.io/config: accounts = dict {sensors = Account {topics = [building/+/temperature, building/+/humidity], access = "write"}, dashboard = Account {topics = [building/#], access = "read"}}, external = True
+    kplan.io/config: accounts = dict {sensors = Account {read = [], write = [building/+/temperature, building/+/humidity]}, dashboard = Account {read = [building/#], write = []}}, external = True
   labels:
     app: mosquitto
     app.kubernetes.io/component: hub

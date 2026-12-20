@@ -4,8 +4,8 @@ import platform
 
 pkg.pkg( pkg.MosquittoConfig {
     accounts = {
-        sensors = { topics = ["building/+/temperature", "building/+/humidity"], access = "write" }
-        dashboard = { topics = ["building/#"], access = "read" }
+        sensors = { write = ["building/+/temperature", "building/+/humidity"] }
+        dashboard = { read = ["building/#"] }
     }
     external = True
     metadata = { owner = "Facilities", contact = "facilities@example.com" }
